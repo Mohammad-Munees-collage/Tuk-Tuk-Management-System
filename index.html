@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuk Tuk Management System - Kashmir</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #dcccb1; color: #222; }
+  header { background: #1b5e45; color: #fff; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .logout { background: #fff; color: #1b5e45; border: 0; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 13px; margin-left: 8px; }
+  header h1 { font-size: 22px; }
+  header p { font-size: 13px; opacity: .85; margin-top: 4px; }
+  nav { display: flex; gap: 6px; padding: 12px 24px; background: #fff; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
+  nav button { padding: 8px 16px; border: 1px solid #1b5e45; background: #fff; color: #1b5e45; border-radius: 4px; cursor: pointer; font-size: 14px; }
+  nav button.active { background: #1b5e45; color: #fff; }
+  main { padding: 20px 24px; max-width: 1000px; margin: auto; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .card { flex: 1; min-width: 150px; background: #fff; padding: 14px; border-radius: 6px; border-left: 4px solid #1b5e45; }
+  .card b { display: block; font-size: 22px; color: #1b5e45; }
+  .card span { font-size: 13px; color: #555; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; overflow: hidden; }
+  th, td { padding: 10px 12px; text-align: left; font-size: 14px; border-bottom: 1px solid #eee; }
+  th { background: #e3efe9; color: #1b5e45; }
+  .wrap { overflow-x: auto; }
+  form { background: #fff; padding: 14px; border-radius: 6px; margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  form label { font-size: 12px; color: #555; display: block; margin-bottom: 3px; }
+  form input, form select { padding: 7px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; }
+  form button { padding: 8px 16px; background: #1b5e45; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+  .del { background: #c0392b; color: #fff; border: 0; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .tag { padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+  .Active { background: #d4efdf; color: #1e7b45; }
+  .Maintenance { background: #fadbd8; color: #a93226; }
+  h2 { margin-bottom: 12px; font-size: 18px; color: #1b5e45; }
+  .error { background: #fadbd8; color: #a93226; padding: 14px; border-radius: 6px; font-size: 14px; }
+  footer { text-align: center; font-size: 12px; color: #777; padding: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Tuk Tuk Management System &mdash; Admin</h1>
+    <p>Kashmir &mdash; Srinagar, Anantnag, Baramulla</p>
+  </div>
+  <div><span id="who"></span><button class="logout" onclick="logout()">Logout</button></div>
+</header>
+
+<nav id="nav"></nav>
+
+<main>
+  <div class="cards" id="cards"></div>
+  <div id="content"></div>
+</main>
+
+<footer>DBMS Project &bull; Connected to MySQL database: tuktuk_kashmir</footer>
+
+<script>
+// ---------- Data (loaded from MySQL through server.py) ----------
+let stands = [], drivers = [], tuktuks = [], trips = [];
+let rates = {base_fare: 0, per_km: 0, routes: []};
+
+async function api(url, method = 'GET', body) {
+  const res = await fetch(url, {
+    method,
+    headers: {'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (res.status === 401) { location.href = '/login'; throw new Error('Please log in.'); }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function loadData() {
+  try {
+    const d = await api('/api/data');
+    stands = d.stands; drivers = d.drivers; tuktuks = d.tuktuks; trips = d.trips; rates = d.rates;
+    document.getElementById('who').textContent = 'Logged in: ' + d.me;
+    render();
+  } catch (err) {
+    document.getElementById('content').innerHTML =
+      `<div class="error"><b>Could not load data from MySQL.</b><br>${err.message}<br><br>
+       Check that server.py is running, the database is loaded, and the password in server.py is correct.</div>`;
+  }
+}
+
+// ---------- Helpers ----------
+const standName = id => stands.find(s => s.id == id).name;
+const driverOf  = tt => drivers.find(d => d.id == tt.driver);
+const ttById    = id => tuktuks.find(t => t.id == id);
+
+// ---------- Tabs ----------
+const tabs = ['Trips','Drivers','Tuk Tuks','Stands','Earnings','Rates'];
+let current = 'Trips';
+
+function renderNav() {
+  document.getElementById('nav').innerHTML = tabs.map(t =>
+    `<button class="${t===current?'active':''}" onclick="current='${t}';render()">${t}</button>`).join('');
+}
+
+function renderCards() {
+  const total = trips.reduce((s,t) => s + t.fare, 0);
+  const active = tuktuks.filter(t => t.status === 'Active').length;
+  document.getElementById('cards').innerHTML = `
+    <div class="card"><b>${drivers.length}</b><span>Drivers</span></div>
+    <div class="card"><b>${tuktuks.length}</b><span>Tuk Tuks (${active} active)</span></div>
+    <div class="card"><b>${trips.length}</b><span>Trips</span></div>
+    <div class="card"><b>&#8377;${total}</b><span>Total Earnings</span></div>`;
+}
+
+function table(heads, rows) {
+  return `<div class="wrap"><table><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>` +
+    rows.map(r => `<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('') + `</table></div>`;
+}
+
+function render() {
+  renderNav(); renderCards();
+  const c = document.getElementById('content');
+
+  if (current === 'Trips') {
+    const activeTT = tuktuks.filter(t => t.status === 'Active');
+    const today = new Date().toISOString().slice(0,10);
+    c.innerHTML = `<h2>Trips</h2>
+      <form onsubmit="addTrip(event)">
+        <div><label>Passenger</label><input id="fp" required></div>
+        <div><label>Tuk Tuk</label><select id="ft">${activeTT.map(t=>`<option value="${t.id}">${t.reg} (${driverOf(t).name})</option>`).join('')}</select></div>
+        <div><label>Pickup</label><select id="ff">${stands.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select></div>
+        <div><label>Drop</label><select id="fd">${stands.map(s=>`<option value="${s.id}" ${s.id==2?'selected':''}>${s.name}</option>`).join('')}</select></div>
+        <div><label>Fare (&#8377;)</label><input id="fr" type="number" min="1" required style="width:90px"></div>
+        <div><label>Date</label><input id="fdt" type="date" value="${today}" required></div>
+        <button>Add Trip</button>
+      </form>` +
+      table(['ID','Date','Passenger','Driver','Tuk Tuk','Pickup','Drop','Fare',''],
+        trips.slice().reverse().map(t => {
+          const tt = ttById(t.tuktuk);
+          return [t.id,t.date,t.passenger,driverOf(tt).name,tt.reg,standName(t.from),standName(t.to),'&#8377;'+t.fare,
+            `<button class="del" onclick="delTrip(${t.id})">Delete</button>`];
+        }));
+  }
+
+  if (current === 'Drivers') {
+    c.innerHTML = '<h2>Drivers</h2>' + table(['ID','Name','Phone','License No','Stand','District'],
+      drivers.map(d => { const s = stands.find(x=>x.id==d.stand); return [d.id,d.name,d.phone,d.license,s.name,s.district]; }));
+  }
+
+  if (current === 'Tuk Tuks') {
+    c.innerHTML = '<h2>Tuk Tuks</h2>' + table(['ID','Reg No','Model','Fuel','Driver','Status',''],
+      tuktuks.map(t => [t.id,t.reg,t.model,t.fuel,driverOf(t).name,
+        `<span class="tag ${t.status}">${t.status}</span>`,
+        `<button class="del" style="background:#1b5e45" onclick="toggleStatus(${t.id})">Toggle Status</button>`]));
+  }
+
+  if (current === 'Stands') {
+    c.innerHTML = '<h2>Stands</h2>' + table(['ID','Stand Name','District','Drivers'],
+      stands.map(s => [s.id,s.name,s.district,drivers.filter(d=>d.stand==s.id).length]));
+  }
+
+  if (current === 'Earnings') {
+    const rows = drivers.map(d => {
+      const tt = tuktuks.find(t => t.driver == d.id);
+      const my = trips.filter(t => t.tuktuk == tt.id);
+      return [d.name, tt.reg, my.length, my.reduce((s,t)=>s+t.fare,0)];
+    }).sort((a,b) => b[3]-a[3]).map(r => [r[0],r[1],r[2],'&#8377;'+r[3]]);
+    c.innerHTML = '<h2>Earnings by Driver</h2>' + table(['Driver','Tuk Tuk','Total Trips','Total Earnings'], rows);
+  }
+
+  if (current === 'Rates') {
+    c.innerHTML = `<h2>Fare Rates (shown to users)</h2>
+      <form onsubmit="saveRates(event)">
+        <div><label>Base fare (&#8377;)</label><input id="rb" type="number" min="0" step="0.5" value="${rates.base_fare}" required style="width:110px"></div>
+        <div><label>Charge per km (&#8377;)</label><input id="rk" type="number" min="1" step="0.5" value="${rates.per_km}" required style="width:110px"></div>
+        <button>Update Rates</button>
+      </form>` +
+      table(['Pickup','Drop','Distance (km)','Fare'],
+        rates.routes.map(r => [r.from, r.to, r.km, '&#8377;' + r.fare]));
+  }
+}
+
+// ---------- Actions (each one changes the MySQL database) ----------
+async function addTrip(e) {
+  e.preventDefault();
+  try {
+    await api('/api/trips', 'POST', {
+      tuktuk: +document.getElementById('ft').value,
+      passenger: document.getElementById('fp').value,
+      from: +document.getElementById('ff').value,
+      to: +document.getElementById('fd').value,
+      fare: +document.getElementById('fr').value,
+      date: document.getElementById('fdt').value
+    });
+    await loadData();
+  } catch (err) { alert(err.message); }
+}
+
+async function delTrip(id) {
+  try { await api('/api/trips/' + id, 'DELETE'); await loadData(); }
+  catch (err) { alert(err.message); }
+}
+
+async function toggleStatus(id) {
+  try { await api(`/api/tuktuks/${id}/toggle`, 'PUT'); await loadData(); }
+  catch (err) { alert(err.message); }
+}
+
+async function saveRates(e) {
+  e.preventDefault();
+  try {
+    await api('/api/rates', 'PUT', {
+      base_fare: +document.getElementById('rb').value,
+      per_km: +document.getElementById('rk').value
+    });
+    await loadData();
+  } catch (err) { alert(err.message); }
+}
+
+async function logout() {
+  await fetch('/api/logout', {method: 'POST'});
+  location.href = '/login';
+}
+
+loadData();
+</script>
+</body>
+</html>

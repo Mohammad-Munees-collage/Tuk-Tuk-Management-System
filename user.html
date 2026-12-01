@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fares - Tuk Tuk Management System</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #eae2a6; color: #222; }
+  header { background: #1b5e45; color: #fff; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 22px; }
+  header p { font-size: 13px; opacity: .85; margin-top: 4px; }
+  .logout { background: #fff; color: #1b5e45; border: 0; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 13px; margin-left: 8px; }
+  main { padding: 20px 24px; max-width: 800px; margin: auto; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .card { flex: 1; min-width: 150px; background: #fff; padding: 14px; border-radius: 6px; border-left: 4px solid #1b5e45; }
+  .card b { display: block; font-size: 24px; color: #1b5e45; }
+  .card span { font-size: 13px; color: #555; }
+  h2 { margin-bottom: 12px; font-size: 18px; color: #1b5e45; }
+  .calc { background: #fff; padding: 14px; border-radius: 6px; margin-bottom: 20px; display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+  .calc label { font-size: 12px; color: #555; display: block; margin-bottom: 3px; }
+  .calc input { padding: 7px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; width: 110px; }
+  .calc .result { font-size: 18px; color: #1b5e45; font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; overflow: hidden; }
+  th, td { padding: 10px 12px; text-align: left; font-size: 14px; border-bottom: 1px solid #eee; }
+  th { background: #e3efe9; color: #1b5e45; }
+  .wrap { overflow-x: auto; }
+  .note { font-size: 12px; color: #777; margin-top: 8px; }
+  .error { background: #fadbd8; color: #a93226; padding: 14px; border-radius: 6px; font-size: 14px; }
+  footer { text-align: center; font-size: 12px; color: #777; padding: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Tuk Tuk Fares</h1>
+    <p>Kashmir &mdash; Srinagar, Anantnag, Baramulla</p>
+  </div>
+  <div><span id="who"></span><button class="logout" onclick="logout()">Logout</button></div>
+</header>
+
+<main>
+  <div class="cards">
+    <div class="card"><b id="base">-</b><span>Base fare</span></div>
+    <div class="card"><b id="perkm">-</b><span>Charge per km</span></div>
+  </div>
+
+  <h2>Fare Calculator</h2>
+  <div class="calc">
+    <div><label>Distance (km)</label><input id="km" type="number" min="0" step="0.5" value="5" oninput="calc()"></div>
+    <div class="result" id="est"></div>
+  </div>
+
+  <h2>Fare Prices for Common Routes</h2>
+  <div id="routes"></div>
+  <p class="note">Fare = base fare + (distance &times; charge per km). Distances are approximate.</p>
+</main>
+
+<footer>DBMS Project &bull; Connected to MySQL database: tuktuk_kashmir</footer>
+
+<script>
+let rates = null;
+
+async function load() {
+  try {
+    const [meRes, rateRes] = await Promise.all([fetch('/api/me'), fetch('/api/rates')]);
+    if (meRes.status === 401 || rateRes.status === 401) { location.href = '/login'; return; }
+    const me = await meRes.json();
+    rates = await rateRes.json();
+    if (!rateRes.ok) throw new Error(rates.error);
+
+    document.getElementById('who').textContent = 'Welcome, ' + me.name;
+    document.getElementById('base').innerHTML = '&#8377;' + rates.base_fare;
+    document.getElementById('perkm').innerHTML = '&#8377;' + rates.per_km + ' / km';
+    document.getElementById('routes').innerHTML =
+      `<div class="wrap"><table><tr><th>Pickup</th><th>Drop</th><th>Distance</th><th>Fare</th></tr>` +
+      rates.routes.map(r => `<tr><td>${r.from}</td><td>${r.to}</td><td>${r.km} km</td><td><b>&#8377;${r.fare}</b></td></tr>`).join('') +
+      `</table></div>`;
+    calc();
+  } catch (err) {
+    document.querySelector('main').innerHTML =
+      `<div class="error"><b>Could not load fares.</b><br>${err.message}</div>`;
+  }
+}
+
+function calc() {
+  const km = parseFloat(document.getElementById('km').value) || 0;
+  const fare = Math.round(rates.base_fare + km * rates.per_km);
+  document.getElementById('est').innerHTML = 'Estimated fare: &#8377;' + fare;
+}
+
+async function logout() {
+  await fetch('/api/logout', {method: 'POST'});
+  location.href = '/login';
+}
+
+load();
+</script>
+</body>
+</html>

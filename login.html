@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login - Tuk Tuk Management System</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #eae2a6; min-height: 100vh; display: flex; flex-direction: column; }
+  header { background: #1b5e45; color: #fff; padding: 18px 24px; }
+  header h1 { font-size: 22px; }
+  header p { font-size: 13px; opacity: .85; margin-top: 4px; }
+  .box { background: #fff; width: 100%; max-width: 380px; margin: 40px auto; padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .tabs { display: flex; margin-bottom: 18px; }
+  .tabs button { flex: 1; padding: 10px; border: 1px solid #1b5e45; background: #fff; color: #1b5e45; cursor: pointer; font-size: 14px; }
+  .tabs button:first-child { border-radius: 4px 0 0 4px; }
+  .tabs button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
+  .tabs button.active { background: #1b5e45; color: #fff; }
+  h2 { font-size: 18px; color: #1b5e45; margin-bottom: 14px; }
+  label { font-size: 12px; color: #555; display: block; margin-bottom: 4px; }
+  input { width: 100%; padding: 9px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; margin-bottom: 14px; }
+  .go { width: 100%; padding: 10px; background: #1b5e45; color: #fff; border: 0; border-radius: 4px; font-size: 15px; cursor: pointer; }
+  .msg { background: #fadbd8; color: #a93226; padding: 9px; border-radius: 4px; font-size: 13px; margin-bottom: 14px; display: none; }
+  .hint { font-size: 12px; color: #777; margin-top: 14px; text-align: center; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Tuk Tuk Management System</h1>
+  <p>Kashmir &mdash; Srinagar, Anantnag, Baramulla</p>
+</header>
+
+<div class="box">
+  <div class="tabs">
+    <button id="tUser" class="active" onclick="setRole('user')">User Login</button>
+    <button id="tAdmin" onclick="setRole('admin')">Admin Login</button>
+  </div>
+
+  <h2 id="title">User Login</h2>
+  <div class="msg" id="msg"></div>
+
+  <form onsubmit="login(event)">
+    <label>Username</label>
+    <input id="u" required autofocus>
+    <label>Password</label>
+    <input id="p" type="password" required>
+    <button class="go">Login</button>
+  </form>
+
+  <div class="hint">
+    Demo accounts<br>
+    Admin: <b>admin</b> / <b>admin123</b><br>
+    User: <b>user</b> / <b>user123</b>
+  </div>
+</div>
+
+<script>
+let role = 'user';
+
+function setRole(r) {
+  role = r;
+  document.getElementById('tUser').className = r === 'user' ? 'active' : '';
+  document.getElementById('tAdmin').className = r === 'admin' ? 'active' : '';
+  document.getElementById('title').textContent = r === 'admin' ? 'Admin Login' : 'User Login';
+  document.getElementById('msg').style.display = 'none';
+}
+
+async function login(e) {
+  e.preventDefault();
+  const msg = document.getElementById('msg');
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        username: document.getElementById('u').value,
+        password: document.getElementById('p').value,
+        role: role
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+    location.href = data.redirect;
+  } catch (err) {
+    msg.textContent = err.message;
+    msg.style.display = 'block';
+  }
+}
+</script>
+</body>
+</html>
