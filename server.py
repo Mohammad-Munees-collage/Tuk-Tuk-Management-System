@@ -23,7 +23,7 @@ DB_CONFIG = {
     "host": "localhost",
     "port": 3306,
     "user": "root",
-    "password": "QIWPS2414G",          # <-- put your MySQL password here
+    "password": "",          # <-- put your MySQL password here
     "database": "tuktuk_kashmir",
 }
 # ----------------------------------------------------
