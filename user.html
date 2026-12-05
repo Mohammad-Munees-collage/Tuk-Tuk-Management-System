@@ -1,101 +1,923 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fares - Tuk Tuk Management System</title>
+
+<title>Kashmir Cabs | User Dashboard</title>
+
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Arial, sans-serif; background: #eae2a6; color: #222; }
-  header { background: #1b5e45; color: #fff; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-  header h1 { font-size: 22px; }
-  header p { font-size: 13px; opacity: .85; margin-top: 4px; }
-  .logout { background: #fff; color: #1b5e45; border: 0; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 13px; margin-left: 8px; }
-  main { padding: 20px 24px; max-width: 800px; margin: auto; }
-  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
-  .card { flex: 1; min-width: 150px; background: #fff; padding: 14px; border-radius: 6px; border-left: 4px solid #1b5e45; }
-  .card b { display: block; font-size: 24px; color: #1b5e45; }
-  .card span { font-size: 13px; color: #555; }
-  h2 { margin-bottom: 12px; font-size: 18px; color: #1b5e45; }
-  .calc { background: #fff; padding: 14px; border-radius: 6px; margin-bottom: 20px; display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
-  .calc label { font-size: 12px; color: #555; display: block; margin-bottom: 3px; }
-  .calc input { padding: 7px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; width: 110px; }
-  .calc .result { font-size: 18px; color: #1b5e45; font-weight: bold; }
-  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; overflow: hidden; }
-  th, td { padding: 10px 12px; text-align: left; font-size: 14px; border-bottom: 1px solid #eee; }
-  th { background: #e3efe9; color: #1b5e45; }
-  .wrap { overflow-x: auto; }
-  .note { font-size: 12px; color: #777; margin-top: 8px; }
-  .error { background: #fadbd8; color: #a93226; padding: 14px; border-radius: 6px; font-size: 14px; }
-  footer { text-align: center; font-size: 12px; color: #777; padding: 20px; }
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f3f5ee;
+    color: #243b30;
+}
+
+/* HEADER */
+
+header {
+    background: #123f30;
+    color: white;
+    padding: 18px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo-icon {
+    font-size: 35px;
+}
+
+.logo h1 {
+    font-size: 23px;
+    letter-spacing: 1px;
+}
+
+.logo p {
+    font-size: 11px;
+    color: #e6ca84;
+    letter-spacing: 2px;
+    margin-top: 4px;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+#who {
+    font-size: 13px;
+    color: #e8e8dc;
+}
+
+.logout {
+    background: #e9c778;
+    color: #173f30;
+    border: none;
+    padding: 10px 19px;
+    border-radius: 7px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.logout:hover {
+    background: #f4d995;
+}
+
+/* NAVIGATION */
+
+nav {
+    background: white;
+    padding: 14px 6%;
+    display: flex;
+    gap: 30px;
+    border-bottom: 1px solid #e5e8df;
+}
+
+nav a {
+    text-decoration: none;
+    color: #426052;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+nav a:first-child {
+    color: #176044;
+}
+
+/* HERO */
+
+.hero {
+    background: linear-gradient(120deg,#174c38,#36765a);
+    color: white;
+    padding: 45px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 25px;
+    overflow: hidden;
+}
+
+.hero-text {
+    max-width: 530px;
+}
+
+.hero-text small {
+    color: #edcf87;
+    letter-spacing: 3px;
+    font-size: 12px;
+}
+
+.hero h2 {
+    font-size: 38px;
+    margin: 15px 0;
+    line-height: 1.25;
+}
+
+.hero h2 span {
+    color: #edcf87;
+}
+
+.hero p {
+    color: #d5e6d9;
+    line-height: 1.8;
+    font-size: 14px;
+}
+
+/* TAXI ILLUSTRATION */
+
+.taxi {
+    width: 350px;
+    max-width: 100%;
+    flex-shrink: 0;
+}
+
+.taxi svg {
+    width: 100%;
+    height: auto;
+}
+
+/* MAIN */
+
+main {
+    max-width: 1150px;
+    margin: auto;
+    padding: 35px 22px;
+}
+
+.section-title {
+    margin-bottom: 20px;
+}
+
+.section-title h2 {
+    color: #174c38;
+    font-size: 23px;
+}
+
+.section-title p {
+    color: #888;
+    font-size: 13px;
+    margin-top: 6px;
+}
+
+/* CARDS */
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 18px;
+    margin-bottom: 35px;
+}
+
+.card {
+    background: white;
+    padding: 23px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.04);
+    border-left: 4px solid #277252;
+}
+
+.card-icon {
+    font-size: 27px;
+}
+
+.card b {
+    display: block;
+    font-size: 25px;
+    color: #174c38;
+    margin: 10px 0 5px;
+}
+
+.card span {
+    font-size: 13px;
+    color: #777;
+}
+
+/* FARE CALCULATOR */
+
+.calculator {
+    background: white;
+    padding: 27px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.04);
+    margin-bottom: 35px;
+}
+
+.calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 18px;
+    align-items: end;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    color: #555;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d9dfd8;
+    border-radius: 7px;
+    font-size: 14px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #267351;
+}
+
+.calc-btn {
+    padding: 13px 25px;
+    border: none;
+    background: #174c38;
+    color: white;
+    border-radius: 7px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.calc-btn:hover {
+    background: #277252;
+}
+
+.result {
+    margin-top: 20px;
+    padding: 18px;
+    background: #eaf3ec;
+    border-radius: 8px;
+    color: #174c38;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+/* ROUTES TABLE */
+
+.routes-box {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0,0,0,.04);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 16px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+}
+
+th {
+    background: #174c38;
+    color: white;
+}
+
+td {
+    color: #555;
+}
+
+td b {
+    color: #174c38;
+}
+
+tr:hover {
+    background: #f6faf6;
+}
+
+.wrap {
+    overflow-x: auto;
+}
+
+/* INFORMATION */
+
+.info {
+    margin-top: 30px;
+    background: #f0ead2;
+    padding: 20px;
+    border-radius: 10px;
+    color: #685b35;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* MESSAGE */
+
+.error {
+    background: #fadbd8;
+    color: #a93226;
+    padding: 15px;
+    border-radius: 8px;
+    margin: 20px;
+}
+
+/* FOOTER */
+
+footer {
+    background: #123f30;
+    color: #d5e3d9;
+    text-align: center;
+    padding: 25px;
+    font-size: 12px;
+    margin-top: 30px;
+}
+
+footer span {
+    color: #e9c778;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:750px) {
+
+    .hero {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .hero h2 {
+        font-size: 30px;
+    }
+
+    .taxi {
+        width: 280px;
+    }
+
+    .cards {
+        grid-template-columns: 1fr;
+    }
+
+    .calc-grid {
+        grid-template-columns: 1fr;
+    }
+
+    nav {
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+}
+
 </style>
 </head>
+
 <body>
 
+<!-- HEADER -->
+
 <header>
-  <div>
-    <h1>Tuk Tuk Fares</h1>
-    <p>Kashmir &mdash; Srinagar, Anantnag, Baramulla</p>
-  </div>
-  <div><span id="who"></span><button class="logout" onclick="logout()">Logout</button></div>
+
+    <div class="logo">
+
+        <div class="logo-icon">🚕</div>
+
+        <div>
+            <h1>KASHMIR CABS</h1>
+            <p>YOUR JOURNEY, OUR RESPONSIBILITY</p>
+        </div>
+
+    </div>
+
+    <div class="header-right">
+
+        <span id="who">Welcome</span>
+
+        <button class="logout" onclick="logout()">
+            Logout ↗
+        </button>
+
+    </div>
+
 </header>
 
+
+<!-- NAVIGATION -->
+
+<nav>
+
+    <a href="#">Home</a>
+    <a href="#calculator">Fare Calculator</a>
+    <a href="#routes">Popular Routes</a>
+
+</nav>
+
+
+<!-- HERO SECTION -->
+
+<section class="hero">
+
+    <div class="hero-text">
+
+        <small>✦ WELCOME TO KASHMIR CABS ✦</small>
+
+        <h2>
+            Explore the Paradise
+            <span>on Wheels!</span>
+        </h2>
+
+        <p>
+            Experience the beauty of Kashmir with
+            comfortable, reliable and affordable
+            cab services. From Srinagar to Gulmarg,
+            your journey begins with us.
+        </p>
+
+    </div>
+
+
+    <!-- CAR ILLUSTRATION -->
+
+    <div class="taxi">
+
+        <svg viewBox="0 0 450 240"
+             xmlns="http://www.w3.org/2000/svg">
+
+            <!-- MOUNTAINS -->
+
+            <path d="M0 170 L100 45 L175 145
+                     L270 20 L390 165 L450 110
+                     L450 240 L0 240Z"
+                  fill="#b9d2bd"/>
+
+            <path d="M100 45 L78 80 L100 68
+                     L120 87 L140 100Z"
+                  fill="white"/>
+
+            <path d="M270 20 L235 75 L270 57
+                     L292 80 L315 65Z"
+                  fill="white"/>
+
+            <!-- ROAD -->
+
+            <path d="M0 190 L450 190 L450 240 L0 240Z"
+                  fill="#283d35"/>
+
+            <path d="M0 215 L450 215"
+                  stroke="#f2d78e"
+                  stroke-width="3"
+                  stroke-dasharray="25 20"/>
+
+            <!-- CAR BODY -->
+
+            <path d="M65 165 L90 120
+                     Q100 105 130 105
+                     L205 65 L300 65
+                     Q325 65 345 105
+                     L375 145 L400 155
+                     L410 190 L45 190
+                     L45 175Z"
+                  fill="#f6f0dd"
+                  stroke="#173f30"
+                  stroke-width="5"/>
+
+            <!-- WINDOWS -->
+
+            <path d="M105 120 L205 80
+                     L205 140 L90 140Z"
+                  fill="#77a8a6"
+                  stroke="#173f30"
+                  stroke-width="4"/>
+
+            <path d="M220 80 L295 80
+                     Q310 80 325 105
+                     L350 140 L220 140Z"
+                  fill="#77a8a6"
+                  stroke="#173f30"
+                  stroke-width="4"/>
+
+            <!-- TAXI SIGN -->
+
+            <rect x="215" y="48"
+                  width="75" height="22"
+                  rx="5"
+                  fill="#edc66e"
+                  stroke="#173f30"
+                  stroke-width="3"/>
+
+            <text x="252" y="63"
+                  text-anchor="middle"
+                  font-size="13"
+                  font-weight="bold"
+                  fill="#173f30">TAXI</text>
+
+            <!-- BRAND -->
+
+            <text x="275" y="165"
+                  font-size="15"
+                  font-weight="bold"
+                  text-anchor="middle"
+                  fill="#174c38">KASHMIR CABS</text>
+
+            <!-- LIGHTS -->
+
+            <rect x="48" y="155"
+                  width="20" height="17"
+                  rx="4"
+                  fill="#f2cf73"/>
+
+            <rect x="395" y="155"
+                  width="14" height="18"
+                  rx="4"
+                  fill="#df6655"/>
+
+            <!-- WHEELS -->
+
+            <circle cx="125" cy="190" r="29"
+                    fill="#17221e"/>
+
+            <circle cx="125" cy="190" r="14"
+                    fill="#b9c8bd"/>
+
+            <circle cx="335" cy="190" r="29"
+                    fill="#17221e"/>
+
+            <circle cx="335" cy="190" r="14"
+                    fill="#b9c8bd"/>
+
+        </svg>
+
+    </div>
+
+</section>
+
+
+<!-- MAIN CONTENT -->
+
 <main>
-  <div class="cards">
-    <div class="card"><b id="base">-</b><span>Base fare</span></div>
-    <div class="card"><b id="perkm">-</b><span>Charge per km</span></div>
-  </div>
 
-  <h2>Fare Calculator</h2>
-  <div class="calc">
-    <div><label>Distance (km)</label><input id="km" type="number" min="0" step="0.5" value="5" oninput="calc()"></div>
-    <div class="result" id="est"></div>
-  </div>
+    <!-- FARE CARDS -->
 
-  <h2>Fare Prices for Common Routes</h2>
-  <div id="routes"></div>
-  <p class="note">Fare = base fare + (distance &times; charge per km). Distances are approximate.</p>
+    <div class="section-title">
+
+        <h2>Your Travel Dashboard</h2>
+
+        <p>Check fares and plan your Kashmir journey.</p>
+
+    </div>
+
+
+    <div class="cards">
+
+        <div class="card">
+
+            <div class="card-icon">🚕</div>
+
+            <b id="base">-</b>
+
+            <span>Base Fare</span>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-icon">🛣️</div>
+
+            <b id="perkm">-</b>
+
+            <span>Charge Per Kilometer</span>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-icon">🏔️</div>
+
+            <b>24/7</b>
+
+            <span>Kashmir Travel Experience</span>
+
+        </div>
+
+    </div>
+
+
+    <!-- CALCULATOR -->
+
+    <div id="calculator">
+
+        <div class="section-title">
+
+            <h2>🧮 Cab Fare Calculator</h2>
+
+            <p>Calculate your estimated journey fare.</p>
+
+        </div>
+
+
+        <div class="calculator">
+
+            <div class="calc-grid">
+
+                <div>
+
+                    <label>Journey Distance (KM)</label>
+
+                    <input
+                        id="km"
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        value="5">
+
+                </div>
+
+
+                <button class="calc-btn" onclick="calc()">
+                    Calculate Fare →
+                </button>
+
+            </div>
+
+
+            <div class="result" id="est">
+
+                Enter distance to calculate fare.
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ROUTES -->
+
+    <div id="routes">
+
+        <div class="section-title">
+
+            <h2>📍 Popular Kashmir Routes</h2>
+
+            <p>
+                Explore popular destinations and their estimated fares.
+            </p>
+
+        </div>
+
+
+        <div class="routes-box">
+
+            <div class="wrap" id="routesTable">
+
+                Loading routes...
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- INFORMATION -->
+
+    <div class="info">
+
+        <b>🍁 Discover Kashmir with Kashmir Cabs</b>
+
+        <br>
+
+        Travel through the beautiful valleys,
+        mountains and lakes of Kashmir.
+
+        <br>
+
+        <b>Note:</b> All fares are estimates based on
+        the configured base fare and per-kilometer rate.
+        Actual fares may vary.
+
+    </div>
+
 </main>
 
-<footer>DBMS Project &bull; Connected to MySQL database: tuktuk_kashmir</footer>
+
+<!-- FOOTER -->
+
+<footer>
+
+    © 2026 <span>KASHMIR CABS</span>
+
+    <br><br>
+
+    Made with ❤️ in Kashmir
+
+    <br>
+
+    Srinagar • Sopore • Baramulla • Anantnag
+
+</footer>
+
 
 <script>
+
 let rates = null;
 
-async function load() {
-  try {
-    const [meRes, rateRes] = await Promise.all([fetch('/api/me'), fetch('/api/rates')]);
-    if (meRes.status === 401 || rateRes.status === 401) { location.href = '/login'; return; }
-    const me = await meRes.json();
-    rates = await rateRes.json();
-    if (!rateRes.ok) throw new Error(rates.error);
 
-    document.getElementById('who').textContent = 'Welcome, ' + me.name;
-    document.getElementById('base').innerHTML = '&#8377;' + rates.base_fare;
-    document.getElementById('perkm').innerHTML = '&#8377;' + rates.per_km + ' / km';
-    document.getElementById('routes').innerHTML =
-      `<div class="wrap"><table><tr><th>Pickup</th><th>Drop</th><th>Distance</th><th>Fare</th></tr>` +
-      rates.routes.map(r => `<tr><td>${r.from}</td><td>${r.to}</td><td>${r.km} km</td><td><b>&#8377;${r.fare}</b></td></tr>`).join('') +
-      `</table></div>`;
-    calc();
-  } catch (err) {
-    document.querySelector('main').innerHTML =
-      `<div class="error"><b>Could not load fares.</b><br>${err.message}</div>`;
-  }
+// LOAD USER AND FARES
+
+async function load() {
+
+    try {
+
+        const [meRes, rateRes] = await Promise.all([
+
+            fetch('/api/me'),
+
+            fetch('/api/rates')
+
+        ]);
+
+        if(meRes.status === 401 || rateRes.status === 401) {
+
+            location.href = '/login';
+
+            return;
+
+        }
+
+        const me = await meRes.json();
+
+        rates = await rateRes.json();
+
+        if(!rateRes.ok) {
+
+            throw new Error(rates.error || 'Unable to load fares');
+
+        }
+
+        document.getElementById('who').textContent =
+            'Welcome, ' + me.name;
+
+        document.getElementById('base').textContent =
+            '₹' + rates.base_fare;
+
+        document.getElementById('perkm').textContent =
+            '₹' + rates.per_km + ' / km';
+
+
+        // ROUTE TABLE
+
+        const routes = rates.routes || [];
+
+        document.getElementById('routesTable').innerHTML = `
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Pickup Location</th>
+                        <th>Drop Location</th>
+                        <th>Distance</th>
+                        <th>Estimated Fare</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    ${routes.map(r => `
+
+                        <tr>
+
+                            <td>${escapeHTML(r.from)}</td>
+
+                            <td>${escapeHTML(r.to)}</td>
+
+                            <td>${Number(r.km)} KM</td>
+
+                            <td>
+                                <b>₹${Number(r.fare)}</b>
+                            </td>
+
+                        </tr>
+
+                    `).join('')}
+
+                </tbody>
+
+            </table>
+
+        `;
+
+        calc();
+
+    }
+
+    catch(err) {
+
+        document.querySelector('main').innerHTML = `
+
+            <div class="error">
+
+                <b>Unable to load dashboard.</b>
+
+                <br><br>
+
+                ${escapeHTML(err.message)}
+
+            </div>
+
+        `;
+
+    }
+
 }
+
+
+// SAFE TEXT DISPLAY
+
+function escapeHTML(value) {
+
+    return String(value).replace(/[&<>"']/g, function(c) {
+
+        return {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[c];
+
+    });
+
+}
+
+
+// FARE CALCULATOR
 
 function calc() {
-  const km = parseFloat(document.getElementById('km').value) || 0;
-  const fare = Math.round(rates.base_fare + km * rates.per_km);
-  document.getElementById('est').innerHTML = 'Estimated fare: &#8377;' + fare;
+
+    if(!rates) return;
+
+    const km = parseFloat(
+        document.getElementById('km').value
+    );
+
+    if(!Number.isFinite(km) || km < 0) {
+
+        document.getElementById('est').textContent =
+            'Please enter a valid distance.';
+
+        return;
+
+    }
+
+    const fare = Math.round(
+        Number(rates.base_fare) +
+        km * Number(rates.per_km)
+    );
+
+    document.getElementById('est').textContent =
+        'Estimated Journey Fare: ₹' + fare;
+
 }
+
+
+// LOGOUT
 
 async function logout() {
-  await fetch('/api/logout', {method: 'POST'});
-  location.href = '/login';
+
+    await fetch('/api/logout', {
+        method: 'POST'
+    });
+
+    location.href = '/login';
+
 }
 
+
+// START
+
 load();
+
 </script>
+
 </body>
 </html>
