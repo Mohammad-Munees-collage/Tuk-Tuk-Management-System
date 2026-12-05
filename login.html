@@ -1,92 +1,1059 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Login - Cab Management System</title>
+
+<title>Kashmir Cabs | Cab Management System</title>
+
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Arial, sans-serif; background: #eae2a6; min-height: 100vh; display: flex; flex-direction: column; }
-  header { background: #1b5e45; color: #fff; padding: 18px 24px; }
-  header h1 { font-size: 22px; }
-  header p { font-size: 13px; opacity: .85; margin-top: 4px; }
-  .box { background: #fff; width: 100%; max-width: 380px; margin: 40px auto; padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-  .tabs { display: flex; margin-bottom: 18px; }
-  .tabs button { flex: 1; padding: 10px; border: 1px solid #1b5e45; background: #fff; color: #1b5e45; cursor: pointer; font-size: 14px; }
-  .tabs button:first-child { border-radius: 4px 0 0 4px; }
-  .tabs button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
-  .tabs button.active { background: #1b5e45; color: #fff; }
-  h2 { font-size: 18px; color: #1b5e45; margin-bottom: 14px; }
-  label { font-size: 12px; color: #555; display: block; margin-bottom: 4px; }
-  input { width: 100%; padding: 9px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; margin-bottom: 14px; }
-  .go { width: 100%; padding: 10px; background: #1b5e45; color: #fff; border: 0; border-radius: 4px; font-size: 15px; cursor: pointer; }
-  .msg { background: #fadbd8; color: #a93226; padding: 9px; border-radius: 4px; font-size: 13px; margin-bottom: 14px; display: none; }
-  .hint { font-size: 12px; color: #777; margin-top: 14px; text-align: center; line-height: 1.6; }
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f4f2e9;
+    min-height: 100vh;
+    color: #183e30;
+}
+
+/* HEADER */
+
+header {
+    background: #123f30;
+    color: white;
+    padding: 17px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo-icon {
+    font-size: 35px;
+}
+
+.logo h1 {
+    font-size: 23px;
+    letter-spacing: 1px;
+}
+
+.logo p {
+    font-size: 11px;
+    color: #d5c78b;
+    letter-spacing: 2px;
+    margin-top: 3px;
+}
+
+.location {
+    font-size: 13px;
+    color: #f2d99a;
+}
+
+/* MAIN SECTION */
+
+.main {
+    min-height: calc(100vh - 140px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 45px 6%;
+}
+
+.container {
+    width: 100%;
+    max-width: 1150px;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.12);
+}
+
+/* LEFT SIDE */
+
+.left {
+    background: linear-gradient(
+        160deg,
+        #174c38,
+        #24644a,
+        #123f30
+    );
+
+    color: white;
+    padding: 45px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.left::before {
+    content: "🍁";
+    position: absolute;
+    font-size: 150px;
+    opacity: 0.07;
+    top: 15px;
+    right: 20px;
+}
+
+.tag {
+    color: #e9c879;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+.left h2 {
+    font-size: 39px;
+    line-height: 1.3;
+    margin-top: 18px;
+    max-width: 450px;
+}
+
+.left h2 span {
+    color: #e8c879;
+}
+
+.description {
+    color: #d5e4d9;
+    font-size: 14px;
+    line-height: 1.8;
+    margin-top: 17px;
+    max-width: 420px;
+}
+
+/* CAR ILLUSTRATION */
+
+.car-scene {
+    margin: 35px -15px 10px;
+    position: relative;
+}
+
+.car-scene svg {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* DESTINATIONS */
+
+.destinations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.destinations span {
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 8px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: #f4e7c3;
+}
+
+/* RIGHT SIDE LOGIN */
+
+.right {
+    padding: 45px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.welcome {
+    text-align: center;
+    margin-bottom: 27px;
+}
+
+.welcome .symbol {
+    font-size: 35px;
+    margin-bottom: 10px;
+}
+
+.welcome h2 {
+    color: #174c38;
+    font-size: 27px;
+}
+
+.welcome p {
+    color: #888;
+    font-size: 13px;
+    margin-top: 7px;
+}
+
+/* TABS */
+
+.tabs {
+    display: flex;
+    background: #eef2ec;
+    padding: 5px;
+    border-radius: 9px;
+    margin-bottom: 25px;
+}
+
+.tabs button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 12px;
+    cursor: pointer;
+    border-radius: 7px;
+    font-size: 14px;
+    color: #557064;
+    font-weight: 600;
+}
+
+.tabs button.active {
+    background: #174c38;
+    color: white;
+}
+
+/* FORM */
+
+.input-group {
+    margin-bottom: 18px;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #444;
+    margin-bottom: 7px;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    background: #fafbf9;
+}
+
+input:focus {
+    border-color: #24644a;
+    box-shadow: 0 0 0 3px rgba(36,100,74,0.1);
+}
+
+.password {
+    position: relative;
+}
+
+.password input {
+    padding-right: 60px;
+}
+
+.toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: none;
+    color: #24644a;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+/* FORGOT */
+
+.forgot {
+    text-align: right;
+    margin-top: -5px;
+    margin-bottom: 20px;
+}
+
+.forgot a {
+    font-size: 12px;
+    color: #24644a;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* LOGIN BUTTON */
+
+.go {
+    width: 100%;
+    padding: 14px;
+    background: #174c38;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.go:hover {
+    background: #246c4e;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(23,76,56,0.2);
+}
+
+/* REGISTER */
+
+.register {
+    text-align: center;
+    margin-top: 23px;
+    font-size: 13px;
+    color: #888;
+}
+
+.register a {
+    color: #174c38;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* MESSAGES */
+
+.msg {
+    display: none;
+    padding: 11px;
+    border-radius: 7px;
+    font-size: 13px;
+    margin-bottom: 16px;
+}
+
+.error {
+    background: #fce8e6;
+    color: #b3261e;
+}
+
+.success {
+    background: #e4f3e8;
+    color: #176b37;
+}
+
+/* FOOTER */
+
+footer {
+    background: #123f30;
+    color: #d8e4da;
+    padding: 20px;
+    text-align: center;
+    font-size: 12px;
+}
+
+footer span {
+    color: #e8c879;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:850px) {
+
+    .container {
+        grid-template-columns: 1fr;
+        max-width: 500px;
+    }
+
+    .left {
+        padding: 35px;
+    }
+
+    .left h2 {
+        font-size: 30px;
+    }
+
+    .right {
+        padding: 35px;
+    }
+
+}
+
+@media(max-width:500px) {
+
+    header {
+        padding: 15px 18px;
+    }
+
+    .logo h1 {
+        font-size: 18px;
+    }
+
+    .location {
+        display: none;
+    }
+
+    .main {
+        padding: 20px 12px;
+    }
+
+    .left {
+        padding: 28px;
+    }
+
+    .right {
+        padding: 28px 22px;
+    }
+
+}
+
 </style>
+
 </head>
+
 <body>
 
+<!-- HEADER -->
+
 <header>
-  <h1>Cab Management System</h1>
-  <p>Kashmir &mdash; Srinagar, Sopore, Baramulla</p>
+
+    <div class="logo">
+
+        <div class="logo-icon">🚕</div>
+
+        <div>
+            <h1>KASHMIR CABS</h1>
+            <p>YOUR JOURNEY, OUR RESPONSIBILITY</p>
+        </div>
+
+    </div>
+
+    <div class="location">
+        📍 Srinagar | Sopore | Baramulla
+    </div>
+
 </header>
 
-<div class="box">
-  <div class="tabs">
-    <button id="tUser" class="active" onclick="setRole('user')">User Login</button>
-    <button id="tAdmin" onclick="setRole('admin')">Admin Login</button>
-  </div>
 
-  <h2 id="title">User Login</h2>
-  <div class="msg" id="msg"></div>
+<!-- MAIN -->
 
-  <form onsubmit="login(event)">
-    <label>Username</label>
-    <input id="u" required autofocus>
-    <label>Password</label>
-    <input id="p" type="password" required>
-    <button class="go">Login</button>
-  </form>
+<div class="main">
 
-  <div class="hint">
-    Demo accounts<br>
-    Admin: <b>admin</b> / <b>admin123</b><br>
-    User: <b>user</b> / <b>user123</b>
-  </div>
+<div class="container">
+
+
+<!-- LEFT SIDE -->
+
+<div class="left">
+
+    <div>
+
+        <div class="tag">
+            ✦ EXPLORE THE PARADISE ✦
+        </div>
+
+        <h2>
+            Discover the Beauty of
+            <span>Kashmir</span>
+        </h2>
+
+        <p class="description">
+
+            From the beautiful valleys of Gulmarg
+            to the peaceful shores of Dal Lake,
+            travel across Kashmir with comfort,
+            safety and reliability.
+
+        </p>
+
+    </div>
+
+
+    <!-- KASHMIR TAXI CAR SVG -->
+
+    <div class="car-scene">
+
+    <svg viewBox="0 0 650 300"
+         xmlns="http://www.w3.org/2000/svg">
+
+        <!-- SKY -->
+
+        <circle cx="530" cy="55" r="35"
+                fill="#e9c879" opacity=".9"/>
+
+        <!-- DISTANT MOUNTAINS -->
+
+        <path d="M0 185 L115 45 L180 125
+                 L270 25 L390 160
+                 L475 65 L650 190 L650 300 L0 300Z"
+              fill="#b7cdbb"/>
+
+        <!-- SNOW -->
+
+        <path d="M115 45 L92 85 L115 72
+                 L130 91 L145 76 L180 125
+                 L150 95 L130 105Z"
+              fill="white"/>
+
+        <path d="M270 25 L235 78 L270 59
+                 L294 80 L315 57 L390 160
+                 L330 90 L305 102Z"
+              fill="white"/>
+
+        <path d="M475 65 L445 105 L475 89
+                 L495 108 L510 91 L550 150Z"
+              fill="white"/>
+
+        <!-- CHINAR TREES -->
+
+        <path d="M55 190 L55 120"
+              stroke="#795c39" stroke-width="7"/>
+
+        <circle cx="55" cy="112" r="29"
+                fill="#e1a34d"/>
+
+        <circle cx="35" cy="130" r="18"
+                fill="#d88e43"/>
+
+        <circle cx="75" cy="130" r="18"
+                fill="#d88e43"/>
+
+        <path d="M600 190 L600 120"
+              stroke="#795c39" stroke-width="7"/>
+
+        <circle cx="600" cy="112" r="29"
+                fill="#e1a34d"/>
+
+        <circle cx="580" cy="130" r="18"
+                fill="#d88e43"/>
+
+        <circle cx="620" cy="130" r="18"
+                fill="#d88e43"/>
+
+        <!-- ROAD -->
+
+        <path d="M0 220 Q325 190 650 220
+                 L650 300 L0 300Z"
+              fill="#253b35"/>
+
+        <path d="M0 265 L650 265"
+              stroke="#e9d69c"
+              stroke-width="3"
+              stroke-dasharray="35 25"/>
+
+        <!-- TAXI SHADOW -->
+
+        <ellipse cx="330" cy="247" rx="205" ry="22"
+                 fill="#10271e" opacity=".45"/>
+
+        <!-- CAR BODY -->
+
+        <path d="M135 200
+                 L155 150
+                 Q165 125 195 122
+                 L265 90
+                 Q285 80 310 80
+                 L405 80
+                 Q430 80 450 108
+                 L495 160
+                 L525 175
+                 Q540 185 540 205
+                 L540 225
+                 L120 225
+                 L120 210
+                 Q120 200 135 200Z"
+              fill="#f5f1e5"
+              stroke="#183e30"
+              stroke-width="5"/>
+
+        <!-- WINDOWS -->
+
+        <path d="M180 145 L275 105
+                 L305 105 L305 155 L168 155Z"
+              fill="#76a9a7"
+              stroke="#183e30"
+              stroke-width="4"/>
+
+        <path d="M320 105 L400 105
+                 Q418 105 433 125
+                 L457 155 L320 155Z"
+              fill="#76a9a7"
+              stroke="#183e30"
+              stroke-width="4"/>
+
+        <!-- WINDOW DIVIDER -->
+
+        <path d="M313 103 L313 190"
+              stroke="#183e30" stroke-width="5"/>
+
+        <!-- TAXI SIGN -->
+
+        <rect x="285" y="63" width="75" height="22"
+              rx="5" fill="#e7bd59"
+              stroke="#183e30" stroke-width="3"/>
+
+        <text x="322" y="78"
+              font-size="13"
+              text-anchor="middle"
+              font-weight="bold"
+              fill="#183e30">TAXI</text>
+
+        <!-- KASHMIR CABS DOOR -->
+
+        <text x="375" y="185"
+              font-size="15"
+              text-anchor="middle"
+              font-weight="bold"
+              fill="#174c38">KASHMIR CABS</text>
+
+        <!-- DOOR -->
+
+        <path d="M310 165 L310 220"
+              stroke="#183e30" stroke-width="3"/>
+
+        <path d="M430 165 L445 220"
+              stroke="#183e30" stroke-width="3"/>
+
+        <!-- HANDLE -->
+
+        <rect x="345" y="168" width="28" height="5"
+              rx="2" fill="#183e30"/>
+
+        <!-- LIGHTS -->
+
+        <rect x="125" y="185" width="20" height="15"
+              rx="4" fill="#e9c879"/>
+
+        <rect x="520" y="180" width="17" height="17"
+              rx="4" fill="#d75b43"/>
+
+        <!-- WHEELS -->
+
+        <circle cx="210" cy="220" r="38"
+                fill="#17211f"/>
+
+        <circle cx="210" cy="220" r="20"
+                fill="#b7c2bb"/>
+
+        <circle cx="210" cy="220" r="9"
+                fill="#52635a"/>
+
+        <circle cx="450" cy="220" r="38"
+                fill="#17211f"/>
+
+        <circle cx="450" cy="220" r="20"
+                fill="#b7c2bb"/>
+
+        <circle cx="450" cy="220" r="9"
+                fill="#52635a"/>
+
+    </svg>
+
+    </div>
+
+
+    <div>
+
+        <div class="destinations">
+
+            <span>🏔️ Gulmarg</span>
+            <span>🌊 Dal Lake</span>
+            <span>🌲 Pahalgam</span>
+            <span>🍁 Srinagar</span>
+
+        </div>
+
+    </div>
+
 </div>
 
+
+<!-- RIGHT SIDE -->
+
+<div class="right">
+
+    <div class="welcome">
+
+        <div class="symbol">🚕</div>
+
+        <h2 id="title">Welcome Back!</h2>
+
+        <p id="subtitle">
+            Login to continue your journey
+        </p>
+
+    </div>
+
+
+    <div class="tabs" id="tabs">
+
+        <button id="tUser"
+                class="active"
+                onclick="setRole('user')">
+
+            User Login
+
+        </button>
+
+        <button id="tAdmin"
+                onclick="setRole('admin')">
+
+            Admin Login
+
+        </button>
+
+    </div>
+
+
+    <div class="msg" id="msg"></div>
+
+
+    <form id="loginForm" onsubmit="login(event)">
+
+        <div class="input-group">
+
+            <label>Username</label>
+
+            <input
+                id="u"
+                type="text"
+                placeholder="Enter your username"
+                required>
+
+        </div>
+
+
+        <div class="input-group">
+
+            <label>Password</label>
+
+            <div class="password">
+
+                <input
+                    id="p"
+                    type="password"
+                    placeholder="Enter your password"
+                    required>
+
+                <button
+                    type="button"
+                    class="toggle"
+                    onclick="togglePassword('p',this)">
+
+                    Show
+
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <div class="forgot">
+
+            <a onclick="forgotPassword()">
+                Forgot Password?
+            </a>
+
+        </div>
+
+
+        <button type="submit" class="go">
+
+            Login to Your Account →
+
+        </button>
+
+    </form>
+
+
+    <div class="register" id="registerText">
+
+        New to Kashmir Cabs?
+
+        <a onclick="showRegister()">
+            Create Account
+        </a>
+
+    </div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- FOOTER -->
+
+<footer>
+
+    © 2026 <span>Kashmir Cabs</span> |
+    Made for the Beautiful Valley of Kashmir
+
+    <br><br>
+
+    Travel Safe • Travel Smart • Travel Kashmir
+
+</footer>
+
+
 <script>
+
 let role = 'user';
 
-function setRole(r) {
-  role = r;
-  document.getElementById('tUser').className = r === 'user' ? 'active' : '';
-  document.getElementById('tAdmin').className = r === 'admin' ? 'active' : '';
-  document.getElementById('title').textContent = r === 'admin' ? 'Admin Login' : 'User Login';
-  document.getElementById('msg').style.display = 'none';
+
+function showMessage(message, type = 'error') {
+
+    const msg = document.getElementById('msg');
+
+    msg.textContent = message;
+
+    msg.className = 'msg ' + type;
+
+    msg.style.display = 'block';
+
 }
 
-async function login(e) {
-  e.preventDefault();
-  const msg = document.getElementById('msg');
-  try {
-    const res = await fetch('/api/login', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        username: document.getElementById('u').value,
-        password: document.getElementById('p').value,
-        role: role
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Login failed');
-    location.href = data.redirect;
-  } catch (err) {
-    msg.textContent = err.message;
-    msg.style.display = 'block';
-  }
+
+function setRole(r) {
+
+    role = r;
+
+    document.getElementById('tUser').className =
+        r === 'user' ? 'active' : '';
+
+    document.getElementById('tAdmin').className =
+        r === 'admin' ? 'active' : '';
+
+    document.getElementById('title').textContent =
+        r === 'admin' ? 'Admin Login' : 'Welcome Back!';
+
+    document.getElementById('subtitle').textContent =
+        r === 'admin'
+        ? 'Access your administration panel'
+        : 'Login to continue your journey';
+
+    document.getElementById('msg').style.display = 'none';
+
 }
+
+
+function togglePassword(id, btn) {
+
+    const input = document.getElementById(id);
+
+    if(input.type === 'password') {
+
+        input.type = 'text';
+        btn.textContent = 'Hide';
+
+    } else {
+
+        input.type = 'password';
+        btn.textContent = 'Show';
+
+    }
+
+}
+
+
+async function login(e) {
+
+    e.preventDefault();
+
+    try {
+
+        const res = await fetch('/api/login', {
+
+            method: 'POST',
+
+            headers: {
+                'Content-Type': 'application/json'
+            },
+
+            body: JSON.stringify({
+
+                username: document.getElementById('u').value,
+
+                password: document.getElementById('p').value,
+
+                role: role
+
+            })
+
+        });
+
+        const data = await res.json();
+
+        if(!res.ok) {
+
+            throw new Error(data.error || 'Login failed');
+
+        }
+
+        location.href = data.redirect;
+
+    }
+
+    catch(err) {
+
+        showMessage(err.message);
+
+    }
+
+}
+
+
+function forgotPassword() {
+
+    showMessage(
+        'Password recovery is not connected yet. Please contact the administrator.',
+        'error'
+    );
+
+}
+
+
+function showRegister() {
+
+    document.getElementById('title').textContent =
+        'Create Account';
+
+    document.getElementById('subtitle').textContent =
+        'Join Kashmir Cabs and start travelling';
+
+    document.getElementById('msg').style.display = 'none';
+
+    document.getElementById('loginForm').innerHTML = `
+
+        <div class="input-group">
+
+            <label>Full Name</label>
+
+            <input id="name"
+                   placeholder="Enter your full name"
+                   required>
+
+        </div>
+
+        <div class="input-group">
+
+            <label>Username</label>
+
+            <input id="newUser"
+                   placeholder="Choose username"
+                   required>
+
+        </div>
+
+        <div class="input-group">
+
+            <label>Email Address</label>
+
+            <input id="email"
+                   type="email"
+                   placeholder="Enter your email"
+                   required>
+
+        </div>
+
+        <div class="input-group">
+
+            <label>Password</label>
+
+            <div class="password">
+
+                <input id="newPass"
+                       type="password"
+                       minlength="8"
+                       placeholder="Create password"
+                       required>
+
+                <button type="button"
+                        class="toggle"
+                        onclick="togglePassword('newPass',this)">
+                    Show
+                </button>
+
+            </div>
+
+        </div>
+
+        <button class="go" type="submit">
+            Create My Account →
+        </button>
+
+    `;
+
+    document.getElementById('loginForm').onsubmit =
+        registerUser;
+
+    document.getElementById('registerText').innerHTML = `
+        Already registered?
+        <a onclick="location.reload()">Login Here</a>
+    `;
+
+    document.getElementById('tabs').style.display = 'none';
+
+}
+
+
+async function registerUser(e) {
+
+    e.preventDefault();
+
+    const details = {
+
+        name: document.getElementById('name').value,
+
+        username: document.getElementById('newUser').value,
+
+        email: document.getElementById('email').value,
+
+        password: document.getElementById('newPass').value
+
+    };
+
+    try {
+
+        const res = await fetch('/api/register', {
+
+            method: 'POST',
+
+            headers: {
+                'Content-Type': 'application/json'
+            },
+
+            body: JSON.stringify(details)
+
+        });
+
+        const data = await res.json();
+
+        if(!res.ok) {
+
+            throw new Error(data.error || 'Registration failed');
+
+        }
+
+        showMessage(
+            data.message || 'Account created successfully!',
+            'success'
+        );
+
+    }
+
+    catch(err) {
+
+        showMessage(err.message);
+
+    }
+
+}
+
 </script>
+
 </body>
 </html>
