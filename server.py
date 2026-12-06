@@ -8,7 +8,7 @@ DB_CONFIG = {
     "host": "localhost",
     "port": 3306,
     "user": "root",
-    "password": "QIWPS2414G",  # Apna MySQL password yahan likho
+    "password": "",  # Apna MySQL password yahan likho
     "database": "kashmir_cabs",
 }
 
