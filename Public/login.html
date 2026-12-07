@@ -892,7 +892,8 @@ async function login(e) {
             throw new Error(data.error || 'Login failed');
 
         }
-
+         
+        console.log("LOGIN RESPONSE:", data);
         location.href = data.redirect;
 
     }
