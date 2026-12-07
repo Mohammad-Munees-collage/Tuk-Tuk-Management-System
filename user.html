@@ -272,6 +272,85 @@ input:focus {
     font-weight: 600;
 }
 
+/* BOOKING FORM */
+
+select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d9dfd8;
+    border-radius: 7px;
+    font-size: 14px;
+    outline: none;
+    background: white;
+    color: #243b30;
+}
+
+select:focus {
+    border-color: #267351;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.form-grid small {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #7a8a80;
+}
+
+input[readonly] {
+    background: #f1f5f0;
+    color: #555;
+}
+
+.bk-msg {
+    display: none;
+    padding: 13px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+
+.bk-error {
+    background: #fadbd8;
+    color: #a93226;
+}
+
+.bk-success {
+    background: #e4f3e8;
+    color: #176b37;
+}
+
+.empty-note {
+    padding: 22px;
+    color: #888;
+    font-size: 14px;
+}
+
+.status {
+    padding: 3px 11px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status-Pending   { background: #fbefc9; color: #8a6a10; }
+.status-Confirmed { background: #d9ebe0; color: #1f6b4f; }
+.status-Completed { background: #dbe7f3; color: #2c5a85; }
+.status-Cancelled { background: #fadbd8; color: #a93226; }
+
+@media(max-width:750px) {
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+
 /* ROUTES TABLE */
 
 .routes-box {
@@ -422,6 +501,8 @@ footer span {
 
     <a href="#">Home</a>
     <a href="#calculator">Fare Calculator</a>
+    <a href="#book">Book a Cab</a>
+    <a href="#mybookings">My Bookings</a>
     <a href="#routes">Popular Routes</a>
 
 </nav>
@@ -659,6 +740,115 @@ footer span {
             <div class="result" id="est">
 
                 Enter distance to calculate fare.
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- BOOK A CAB -->
+
+    <div id="book">
+
+        <div class="section-title">
+
+            <h2>🚕 Book a Cab</h2>
+
+            <p>Choose your vehicle and journey details. The admin will confirm your booking.</p>
+
+        </div>
+
+
+        <div class="calculator">
+
+            <div class="bk-msg" id="bookMsg"></div>
+
+            <form id="bookForm" onsubmit="submitBooking(event)">
+
+                <div class="form-grid">
+
+                    <div>
+                        <label>Vehicle</label>
+                        <select id="bkVehicle" onchange="updateFare()" required></select>
+                    </div>
+
+                    <div>
+                        <label>Passenger Name</label>
+                        <input id="bkName" maxlength="100"
+                               placeholder="Full name" required>
+                    </div>
+
+                    <div>
+                        <label>Phone Number</label>
+                        <input id="bkPhone" type="tel"
+                               pattern="[0-9+]{10,15}" maxlength="15"
+                               placeholder="10-digit mobile number" required>
+                    </div>
+
+                    <div>
+                        <label>Pickup Location</label>
+                        <select id="bkPickup" onchange="updateDistance()" required></select>
+                    </div>
+
+                    <div>
+                        <label>Drop Location</label>
+                        <select id="bkDrop" onchange="updateDistance()" required></select>
+                    </div>
+
+                    <div>
+                        <label>Journey Date</label>
+                        <input id="bkDate" type="date" required>
+                    </div>
+
+                    <div>
+                        <label>Journey Time</label>
+                        <input id="bkTime" type="time" required>
+                    </div>
+
+                    <div>
+                        <label>Distance (KM)</label>
+                        <input id="bkKm" type="number" min="0.1" step="0.1"
+                               oninput="updateFare()" required>
+                        <small id="bkKmNote"></small>
+                    </div>
+
+                </div>
+
+                <div class="result" id="bkFare">
+                    Select a vehicle and journey details to see the fare.
+                </div>
+
+                <button class="calc-btn" id="bkBtn" type="submit"
+                        style="margin-top:18px">
+                    Book Now →
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- MY BOOKINGS -->
+
+    <div id="mybookings">
+
+        <div class="section-title">
+
+            <h2>📋 My Bookings</h2>
+
+            <p>Track the status of your bookings.</p>
+
+        </div>
+
+        <div class="routes-box" style="margin-bottom:35px">
+
+            <div class="wrap" id="myBookingsTable">
+
+                Loading bookings...
 
             </div>
 
@@ -913,9 +1103,398 @@ async function logout() {
 }
 
 
+// ---------- BOOKING ----------
+
+let bkLocations = [];
+let bkVehicles = [];
+let bkRoutes = {};
+
+
+function bkMessage(text, type) {
+
+    const box = document.getElementById('bookMsg');
+
+    if(!box) return;
+
+    box.textContent = text;
+
+    box.className = 'bk-msg ' +
+        (type === 'success' ? 'bk-success' : 'bk-error');
+
+    box.style.display = text ? 'block' : 'none';
+
+}
+
+
+async function bkGet(url) {
+
+    const res = await fetch(url);
+
+    if(res.status === 401) {
+
+        location.href = '/login';
+
+        throw new Error('Please log in.');
+
+    }
+
+    let data = {};
+
+    try { data = await res.json(); } catch(e) {}
+
+    if(!res.ok) {
+
+        throw new Error(data.error || 'Request failed');
+
+    }
+
+    return data;
+
+}
+
+
+function bkLocName(id) {
+
+    const l = bkLocations.find(x => String(x.id) === String(id));
+
+    return escapeHTML(l ? l.name : id);
+
+}
+
+
+async function initBooking() {
+
+    try {
+
+        const [locs, vehs, rt] = await Promise.all([
+            bkGet('/api/locations'),
+            bkGet('/api/vehicles'),
+            bkGet('/api/rates')
+        ]);
+
+        bkLocations = locs;
+        bkVehicles = vehs;
+
+        // distance of every known route (both directions), by location id
+
+        const idByName = {};
+
+        bkLocations.forEach(l => { idByName[l.name] = l.id; });
+
+        (rt.routes || []).forEach(r => {
+
+            const a = idByName[r.from];
+            const b = idByName[r.to];
+
+            if(a && b) {
+
+                bkRoutes[a + '>' + b] = r.km;
+                bkRoutes[b + '>' + a] = r.km;
+
+            }
+
+        });
+
+        // vehicle list (only available vehicles can be booked)
+
+        const available = bkVehicles.filter(v => v.status === 'Available');
+
+        document.getElementById('bkVehicle').innerHTML = available.length
+            ? available.map(v => `
+                <option value="${Number(v.id)}">
+                    ${escapeHTML(v.name)} - ${Number(v.seats)} seats,
+                    AC: ${escapeHTML(v.ac)} -
+                    ₹${Number(v.base_fare)} + ₹${Number(v.per_km)}/km
+                </option>`).join('')
+            : '<option value="">No vehicle available</option>';
+
+        if(!available.length) {
+
+            document.getElementById('bkBtn').disabled = true;
+
+            bkMessage(
+                'No vehicle is available right now. Please try again later.',
+                'error'
+            );
+
+        }
+
+        // locations
+
+        const options = bkLocations.map(l => `
+            <option value="${Number(l.id)}">
+                ${escapeHTML(l.name)} (${escapeHTML(l.district)})
+            </option>`).join('');
+
+        document.getElementById('bkPickup').innerHTML = options;
+        document.getElementById('bkDrop').innerHTML = options;
+
+        if(bkLocations.length > 1) {
+
+            document.getElementById('bkDrop').selectedIndex = 1;
+
+        }
+
+        // date: today or later
+
+        const today = new Date().toLocaleDateString('en-CA');
+
+        const dateInput = document.getElementById('bkDate');
+
+        dateInput.min = today;
+        dateInput.value = today;
+
+        updateDistance();
+
+        await loadMyBookings();
+
+    }
+
+    catch(err) {
+
+        bkMessage(err.message, 'error');
+
+    }
+
+}
+
+
+function updateDistance() {
+
+    const pickup = document.getElementById('bkPickup').value;
+    const drop = document.getElementById('bkDrop').value;
+    const km = document.getElementById('bkKm');
+    const note = document.getElementById('bkKmNote');
+
+    if(!pickup || !drop) return;
+
+    if(pickup !== drop && bkRoutes[pickup + '>' + drop] !== undefined) {
+
+        km.value = bkRoutes[pickup + '>' + drop];
+        km.readOnly = true;
+        note.textContent = 'Fixed distance for this route.';
+
+        updateFare();
+
+        return;
+
+    }
+
+    note.textContent = pickup === drop
+        ? 'Pickup and drop cannot be the same.'
+        : 'No fixed route - enter the approximate distance.';
+
+    if(km.readOnly) km.value = '';
+
+    km.readOnly = false;
+
+    updateFare();
+
+}
+
+
+function updateFare() {
+
+    const box = document.getElementById('bkFare');
+
+    const vehicle = bkVehicles.find(
+        v => String(v.id) === document.getElementById('bkVehicle').value
+    );
+
+    const km = parseFloat(document.getElementById('bkKm').value);
+
+    if(!vehicle || !Number.isFinite(km) || km <= 0) {
+
+        box.textContent =
+            'Select a vehicle and journey details to see the fare.';
+
+        return;
+
+    }
+
+    const fare = Math.round(
+        (Number(vehicle.base_fare) + km * Number(vehicle.per_km)) * 100
+    ) / 100;
+
+    box.textContent =
+        'Total Fare: ₹' + fare +
+        '  (₹' + vehicle.base_fare + ' base + ' +
+        km + ' km × ₹' + vehicle.per_km + ')';
+
+}
+
+
+async function submitBooking(e) {
+
+    e.preventDefault();
+
+    bkMessage('', 'error');
+
+    const btn = document.getElementById('bkBtn');
+
+    btn.disabled = true;
+
+    try {
+
+        const res = await fetch('/api/bookings', {
+
+            method: 'POST',
+
+            headers: {
+                'Content-Type': 'application/json'
+            },
+
+            body: JSON.stringify({
+
+                vehicle_id: Number(document.getElementById('bkVehicle').value),
+
+                passenger_name: document.getElementById('bkName').value.trim(),
+
+                phone: document.getElementById('bkPhone').value.trim(),
+
+                pickup_location: Number(document.getElementById('bkPickup').value),
+
+                drop_location: Number(document.getElementById('bkDrop').value),
+
+                journey_date: document.getElementById('bkDate').value,
+
+                journey_time: document.getElementById('bkTime').value,
+
+                distance_km: parseFloat(document.getElementById('bkKm').value)
+
+            })
+
+        });
+
+        if(res.status === 401) {
+
+            location.href = '/login';
+
+            return;
+
+        }
+
+        let data = {};
+
+        try { data = await res.json(); } catch(x) {}
+
+        if(!res.ok) {
+
+            throw new Error(data.error || 'Booking failed');
+
+        }
+
+        bkMessage(
+            'Booking #' + data.booking_id + ' placed! Total fare ₹' +
+            data.total_fare + '. Status: ' + data.status +
+            ' - the admin will confirm it.',
+            'success'
+        );
+
+        document.getElementById('bkName').value = '';
+        document.getElementById('bkPhone').value = '';
+
+        await loadMyBookings();
+
+    }
+
+    catch(err) {
+
+        bkMessage(err.message, 'error');
+
+    }
+
+    finally {
+
+        btn.disabled = false;
+
+    }
+
+}
+
+
+async function loadMyBookings() {
+
+    const box = document.getElementById('myBookingsTable');
+
+    if(!box) return;
+
+    try {
+
+        const rows = await bkGet('/api/bookings');
+
+        if(!rows.length) {
+
+            box.innerHTML =
+                '<div class="empty-note">You have no bookings yet.</div>';
+
+            return;
+
+        }
+
+        box.innerHTML = `
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Vehicle</th>
+                        <th>Passenger</th>
+                        <th>Pickup</th>
+                        <th>Drop</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>KM</th>
+                        <th>Fare</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    ${rows.map(b => `
+                        <tr>
+                            <td>${Number(b.id)}</td>
+                            <td>${escapeHTML(b.vehicle)}</td>
+                            <td>${escapeHTML(b.passenger)}</td>
+                            <td>${bkLocName(b.pickup)}</td>
+                            <td>${bkLocName(b.drop)}</td>
+                            <td>${escapeHTML(b.date)}</td>
+                            <td>${escapeHTML(b.time)}</td>
+                            <td>${Number(b.distance)}</td>
+                            <td><b>₹${Number(b.fare)}</b></td>
+                            <td>
+                                <span class="status status-${escapeHTML(b.status)}">
+                                    ${escapeHTML(b.status)}
+                                </span>
+                            </td>
+                        </tr>
+                    `).join('')}
+
+                </tbody>
+
+            </table>
+
+        `;
+
+    }
+
+    catch(err) {
+
+        box.innerHTML =
+            '<div class="error">' + escapeHTML(err.message) + '</div>';
+
+    }
+
+}
+
+
 // START
 
 load();
+
+initBooking();
 
 </script>
 

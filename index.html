@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - Kashmir Cabs</title>
+<style>
+  :root { --green:#134031; --green2:#1f6b4f; --cream:#f5f1e8; --gold:#e0b861; --ink:#1d2a24; --line:#e6e0d2; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: var(--cream); color: var(--ink); }
+  header { background: var(--green); color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 22px; letter-spacing: .5px; }
+  header p { font-size: 12px; color: var(--gold); letter-spacing: 2px; margin-top: 3px; text-transform: uppercase; }
+  .logout { background: var(--gold); color: var(--green); border: 0; padding: 7px 16px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; margin-left: 10px; }
+  nav { display: flex; gap: 6px; padding: 12px 24px; background: #fff; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  nav button { padding: 8px 16px; border: 1px solid var(--green); background: #fff; color: var(--green); border-radius: 4px; cursor: pointer; font-size: 14px; }
+  nav button.active { background: var(--green); color: #fff; }
+  main { padding: 20px 24px; max-width: 1100px; margin: auto; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .card { flex: 1; min-width: 160px; background: #fff; padding: 14px; border-radius: 6px; border-left: 4px solid var(--gold); }
+  .card b { display: block; font-size: 22px; color: var(--green); }
+  .card span { font-size: 13px; color: #555; }
+  h2 { margin-bottom: 12px; font-size: 18px; color: var(--green); }
+  .wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; overflow: hidden; }
+  th, td { padding: 10px 12px; text-align: left; font-size: 14px; border-bottom: 1px solid #eee; white-space: nowrap; }
+  th { background: #e8efe9; color: var(--green); text-transform: capitalize; }
+  .role { padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: bold; text-transform: capitalize; }
+  .role.admin { background: #f7e7bd; color: #7a5a10; }
+  .role.user { background: #d9ebe0; color: #1f6b4f; }
+  select { padding: 5px; border: 1px solid #bbb; border-radius: 4px; font-size: 13px; }
+  form { background: #fff; padding: 14px; border-radius: 6px; margin-bottom: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  form label { font-size: 12px; color: #555; display: block; margin-bottom: 3px; }
+  form input { padding: 7px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; width: 120px; }
+  form button { padding: 8px 16px; background: var(--green); color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+  .error { background: #fadbd8; color: #a93226; padding: 14px; border-radius: 6px; font-size: 14px; line-height: 1.6; }
+  .note { font-size: 12px; color: #777; margin-top: 8px; }
+  .empty { background: #fff; padding: 18px; border-radius: 6px; color: #777; font-size: 14px; }
+  footer { text-align: center; font-size: 12px; color: #777; padding: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Kashmir Cabs &mdash; Admin</h1>
+    <p>Your journey, our responsibility</p>
+  </div>
+  <div><span id="who"></span><button class="logout" onclick="logout()">Logout</button></div>
+</header>
+
+<nav id="nav"></nav>
+
+<main>
+  <div class="cards" id="cards"></div>
+  <div id="content"></div>
+</main>
+
+<footer>Kashmir Cabs &bull; Admin panel</footer>
+
+<script>
+// ---------- Data (loaded from MySQL through server.py) ----------
+let locations = [], vehicles = [], bookings = [], drivers = null, driverError = '';
+let users = null, userError = '';
+let rates = {base_fare: 0, per_km: 0, routes: []};
+
+const BOOKING_STATUS = ['Pending', 'Confirmed', 'Cancelled', 'Completed'];
+const VEHICLE_STATUS = ['Available', 'Booked', 'Maintenance'];
+
+// ---------- Helpers ----------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => Number(v) || 0;
+const money = v => '&#8377;' + num(v).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const locName = v => { const l = locations.find(x => String(x.id) === String(v)); return esc(l ? l.name : v); };
+const fmtDate = v => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? esc(v) : d.toISOString().slice(0, 10); };
+const options = (list, cur) => list.map(o => `<option ${o === cur ? 'selected' : ''}>${o}</option>`).join('');
+
+async function api(url, method = 'GET', body) {
+  const res = await fetch(url, {
+    method,
+    headers: {'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (res.status === 401) { location.href = '/login'; throw new Error('Please log in.'); }
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function load() {
+  try {
+    const [me, loc, veh, book, rt] = await Promise.all([
+      api('/api/me'), api('/api/locations'), api('/api/vehicles'), api('/api/bookings'), api('/api/rates')
+    ]);
+    locations = loc || []; vehicles = veh || []; bookings = book || []; rates = rt || rates;
+    document.getElementById('who').textContent = 'Logged in: ' + me.name;
+
+    // drivers only come from /api/data - keep the rest of the page working if it fails
+    try {
+      const d = await api('/api/data');
+      drivers = d.drivers || [];
+      driverError = '';
+    } catch (e) {
+      drivers = null;
+      driverError = e.message;
+    }
+
+    // all user accounts (needs the /api/users route in server.py)
+    try {
+      users = await api('/api/users');
+      userError = '';
+    } catch (e) {
+      users = null;
+      userError = e.message;
+    }
+    render();
+  } catch (err) {
+    document.getElementById('content').innerHTML =
+      `<div class="error"><b>Could not load data from MySQL.</b><br>${esc(err.message)}<br><br>
+       Check that server.py is running, the database is loaded, and the password in server.py is correct.</div>`;
+  }
+}
+
+// ---------- Tabs ----------
+const tabs = ['Bookings', 'Vehicles', 'Drivers', 'Users', 'Locations', 'Rates'];
+let current = 'Bookings';
+
+function renderNav() {
+  document.getElementById('nav').innerHTML = tabs.map(t =>
+    `<button class="${t === current ? 'active' : ''}" onclick="current='${t}';render()">${t}</button>`).join('');
+}
+
+function renderCards() {
+  const pending = bookings.filter(b => b.status === 'Pending').length;
+  const revenue = bookings.filter(b => b.status === 'Confirmed' || b.status === 'Completed')
+                          .reduce((s, b) => s + num(b.fare), 0);
+  const free = vehicles.filter(v => v.status === 'Available').length;
+  document.getElementById('cards').innerHTML = `
+    <div class="card"><b>${bookings.length}</b><span>Total bookings</span></div>
+    <div class="card"><b>${pending}</b><span>Pending bookings</span></div>
+    <div class="card"><b>${free} / ${vehicles.length}</b><span>Vehicles available</span></div>
+    <div class="card"><b>${users ? users.length : '-'}</b><span>Registered accounts</span></div>
+    <div class="card"><b>${money(revenue)}</b><span>Confirmed + completed fare</span></div>`;
+}
+
+function table(heads, rows) {
+  if (!rows.length) return '<div class="empty">Nothing to show yet.</div>';
+  return `<div class="wrap"><table><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr>` +
+    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + `</table></div>`;
+}
+
+function render() {
+  renderNav(); renderCards();
+  const c = document.getElementById('content');
+
+  if (current === 'Bookings') {
+    c.innerHTML = '<h2>Bookings</h2>' + table(
+      ['ID','Passenger','Phone','Vehicle','Pickup','Drop','Date','Time','Km','Fare','Status'],
+      bookings.map(b => [
+        esc(b.id), esc(b.passenger), esc(b.phone), esc(b.vehicle), locName(b.pickup), locName(b.drop),
+        fmtDate(b.date), esc(b.time), esc(b.distance), money(b.fare),
+        `<select onchange="setBooking(${num(b.id)}, this.value)">${options(BOOKING_STATUS, b.status)}</select>`
+      ]));
+  }
+
+  if (current === 'Vehicles') {
+    c.innerHTML = '<h2>Vehicles</h2>' + table(
+      ['ID','Name','Model','Reg No','Seats','AC','Base fare','Per km','Status'],
+      vehicles.map(v => [
+        esc(v.id), esc(v.name), esc(v.model), esc(v.registration), esc(v.seats), esc(v.ac),
+        money(v.base_fare), money(v.per_km),
+        `<select onchange="setVehicle(${num(v.id)}, this.value)">${options(VEHICLE_STATUS, v.status)}</select>`
+      ]));
+  }
+
+  if (current === 'Drivers') {
+    if (drivers === null) {
+      c.innerHTML = `<h2>Drivers</h2><div class="error"><b>Drivers could not be loaded.</b><br>${esc(driverError)}<br><br>
+        If this says <i>not JSON serializable</i>, server.py needs a small fix (see the instructions from Claude).</div>`;
+    } else if (!drivers.length) {
+      c.innerHTML = '<h2>Drivers</h2><div class="empty">No drivers in the database yet.</div>';
+    } else {
+      c.innerHTML = '<h2>Drivers</h2>' + table(['ID','Name','Phone','License No','Status'],
+        drivers.map(d => [esc(d.driver_id), esc(d.name), esc(d.phone), esc(d.license_no), esc(d.status)]));
+    }
+  }
+
+  if (current === 'Users') {
+    if (users === null) {
+      c.innerHTML = `<h2>Users</h2><div class="error"><b>User accounts could not be loaded.</b><br>${esc(userError)}<br><br>
+        Make sure you replaced server.py with the new version and restarted it (Ctrl+C, then python server.py).</div>`;
+    } else {
+      const admins = users.filter(u => u.role === 'admin').length;
+      c.innerHTML = `<h2>All User Accounts</h2>
+        <p class="note" style="margin:-6px 0 10px">${users.length} accounts: ${admins} admin, ${users.length - admins} user</p>` +
+        table(['ID','Username','Full name','Role','Bookings made'],
+          users.map(u => [esc(u.id), esc(u.username), esc(u.name),
+            `<span class="role ${esc(u.role)}">${esc(u.role)}</span>`, esc(u.bookings)]));
+    }
+  }
+
+  if (current === 'Locations') {
+    c.innerHTML = '<h2>Locations</h2>' + table(['ID','Name','District'],
+      locations.map(l => [esc(l.id), esc(l.name), esc(l.district)]));
+  }
+
+  if (current === 'Rates') {
+    c.innerHTML = `<h2>Default Fare Rates</h2>
+      <form onsubmit="saveRates(event)">
+        <div><label>Base fare (&#8377;)</label><input id="rb" type="number" min="0" step="0.5" value="${num(rates.base_fare)}" required></div>
+        <div><label>Charge per km (&#8377;)</label><input id="rk" type="number" min="0.5" step="0.5" value="${num(rates.per_km)}" required></div>
+        <button>Update Rates</button>
+      </form>` +
+      table(['Pickup','Drop','Distance (km)','Fare'],
+        (rates.routes || []).map(r => [esc(r.from), esc(r.to), esc(r.km), money(r.fare)])) +
+      '<p class="note">Fare = base fare + distance &times; charge per km. Each vehicle also has its own rates (see the Vehicles tab).</p>';
+  }
+}
+
+// ---------- Actions (each one changes the MySQL database) ----------
+async function setBooking(id, status) {
+  try { await api(`/api/bookings/${id}/status`, 'PUT', {status}); await load(); }
+  catch (err) { alert(err.message); await load(); }
+}
+
+async function setVehicle(id, status) {
+  try { await api(`/api/vehicles/${id}/status`, 'PUT', {status}); await load(); }
+  catch (err) { alert(err.message); await load(); }
+}
+
+async function saveRates(e) {
+  e.preventDefault();
+  try {
+    await api('/api/rates', 'PUT', {
+      base_fare: +document.getElementById('rb').value,
+      per_km: +document.getElementById('rk').value
+    });
+    await load();
+  } catch (err) { alert(err.message); }
+}
+
+async function logout() {
+  await fetch('/api/logout', {method: 'POST'});
+  location.href = '/login';
+}
+
+load();
+</script>
+</body>
+</html>

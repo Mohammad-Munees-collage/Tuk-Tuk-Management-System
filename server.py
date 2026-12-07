@@ -1,5 +1,8 @@
+import datetime
+import decimal
 from functools import wraps
 from flask import Flask, jsonify, redirect, request, send_from_directory, session
+from flask.json.provider import DefaultJSONProvider
 from werkzeug.exceptions import HTTPException
 import mysql.connector
 
@@ -7,13 +10,29 @@ import mysql.connector
 DB_CONFIG = {
     "host": "localhost",
     "port": 3306,
-    "user": "root",
-    "password": "",  # Apna MySQL password yahan likho
+    "user": "root", 
+    "password": "QIWPS2414G",  # Apna MySQL password yahan likho
     "database": "kashmir_cabs",
 }
 
 app = Flask(__name__, static_folder=None)
 app.secret_key = "kashmir-cabs-project-secret"
+
+
+# Lets jsonify() send MySQL TIME (journey_time) and DECIMAL values.
+# Without this, /api/data fails with "timedelta is not JSON serializable"
+# as soon as one booking exists.
+class CabJSON(DefaultJSONProvider):
+    @staticmethod
+    def default(o):
+        if isinstance(o, datetime.timedelta):
+            return str(o)
+        if isinstance(o, decimal.Decimal):
+            return float(o)
+        return DefaultJSONProvider.default(o)
+
+
+app.json = CabJSON(app)
 
 
 # ---------- DATABASE CONNECTION ----------
@@ -115,6 +134,43 @@ def login():
     session["role"] = u["role"]
 
     return jsonify(redirect=home_for(u["role"]))
+
+
+# ---------- REGISTER (Create Account button on the login page) ----------
+@app.route("/api/register", methods=["POST"])
+def register():
+    d = request.get_json() or {}
+
+    name = (d.get("name") or "").strip()
+    username = (d.get("username") or "").strip()
+    email = (d.get("email") or "").strip()
+    password = d.get("password") or ""
+
+    if not name or not username or not email or not password:
+        return jsonify(error="Please fill all the fields."), 400
+
+    if len(username) > 30 or len(name) > 100:
+        return jsonify(error="Name or username is too long."), 400
+
+    if "@" not in email:
+        return jsonify(error="Please enter a valid email address."), 400
+
+    if len(password) < 8:
+        return jsonify(error="Password must be at least 8 characters."), 400
+
+    try:
+        # New accounts are always normal users, never admins.
+        run(
+            """
+            INSERT INTO users (username, password_hash, full_name, role)
+            VALUES (%s, SHA2(%s, 256), %s, 'user')
+            """,
+            (username, password, name)
+        )
+    except mysql.connector.errors.IntegrityError:
+        return jsonify(error="This username is already taken."), 409
+
+    return jsonify(message="Account created! Click 'Login Here' and sign in."), 201
 
 
 @app.route("/api/logout", methods=["POST"])
@@ -264,10 +320,41 @@ def create_booking():
     if d["pickup_location"] == d["drop_location"]:
         return jsonify(error="Pickup and drop locations cannot be the same."), 400
 
-    distance = float(d["distance_km"])
+    if len(str(d["phone"]).strip()) > 15:
+        return jsonify(error="Phone number is too long."), 400
+
+    try:
+        journey_day = datetime.date.fromisoformat(str(d["journey_date"]))
+    except ValueError:
+        return jsonify(error="Invalid journey date."), 400
+
+    if journey_day < datetime.date.today():
+        return jsonify(error="Journey date cannot be in the past."), 400
+
+    try:
+        distance = float(d["distance_km"])
+    except (TypeError, ValueError):
+        return jsonify(error="Invalid journey distance."), 400
 
     if distance <= 0:
         return jsonify(error="Invalid journey distance."), 400
+
+    # If this pickup/drop pair is a known route, the stored distance is used
+    # (so the fare cannot be changed from the browser).
+    route = run(
+        """
+        SELECT distance_km FROM routes
+        WHERE (pickup_location = %s AND drop_location = %s)
+           OR (pickup_location = %s AND drop_location = %s)
+        LIMIT 1
+        """,
+        (d["pickup_location"], d["drop_location"],
+         d["drop_location"], d["pickup_location"]),
+        fetch=True
+    )
+
+    if route:
+        distance = float(route[0]["distance_km"])
 
     vehicles = run(
         "SELECT * FROM vehicles WHERE vehicle_id=%s AND status='Available'",
@@ -380,6 +467,35 @@ def update_booking_status(booking_id):
     )
 
     return jsonify(ok=True)
+
+
+# ---------- ADMIN: ALL USER ACCOUNTS ----------
+@app.route("/api/users")
+@guard("admin")
+def get_users():
+    # password_hash is deliberately NOT selected - it never leaves the server
+    rows = run(
+        """
+        SELECT u.user_id, u.username, u.full_name, u.role,
+               COUNT(b.booking_id) AS bookings
+        FROM users u
+        LEFT JOIN bookings b ON b.user_id = u.user_id
+        GROUP BY u.user_id, u.username, u.full_name, u.role
+        ORDER BY u.user_id
+        """,
+        fetch=True
+    )
+
+    return jsonify([
+        {
+            "id": r["user_id"],
+            "username": r["username"],
+            "name": r["full_name"],
+            "role": r["role"],
+            "bookings": int(r["bookings"])
+        }
+        for r in rows
+    ])
 
 
 # ---------- ADMIN DATA ----------
