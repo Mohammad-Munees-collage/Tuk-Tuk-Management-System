@@ -340,8 +340,10 @@ input[readonly] {
 
 .status-Pending   { background: #fbefc9; color: #8a6a10; }
 .status-Confirmed { background: #d9ebe0; color: #1f6b4f; }
+.status-Ongoing   { background: #fde3c8; color: #9a4d0c; }
 .status-Completed { background: #dbe7f3; color: #2c5a85; }
 .status-Cancelled { background: #fadbd8; color: #a93226; }
+.status-Assigned  { background: #fde3c8; color: #9a4d0c; }
 
 @media(max-width:750px) {
 
@@ -502,6 +504,7 @@ footer span {
     <a href="#">Home</a>
     <a href="#calculator">Fare Calculator</a>
     <a href="#book">Book a Cab</a>
+    <a href="#custom">Custom Ride</a>
     <a href="#mybookings">My Bookings</a>
     <a href="#routes">Popular Routes</a>
 
@@ -827,6 +830,90 @@ footer span {
 
             </form>
 
+        </div>
+
+    </div>
+
+
+    <!-- CUSTOM RIDE -->
+
+    <div id="custom">
+
+        <div class="section-title">
+
+            <h2>🗺️ Request a Custom Ride</h2>
+
+            <p>Type any pickup and drop place and the distance. The fare is calculated for you and the admin will assign a driver.</p>
+
+        </div>
+
+        <div class="calculator">
+
+            <div class="bk-msg" id="crMsg"></div>
+
+            <form id="crForm" onsubmit="submitRide(event)">
+
+                <div class="form-grid">
+
+                    <div>
+                        <label>Passenger Name</label>
+                        <input id="crName" maxlength="100" placeholder="Full name" required>
+                    </div>
+
+                    <div>
+                        <label>Phone Number</label>
+                        <input id="crPhone" type="tel" pattern="[0-9+]{10,15}" maxlength="15"
+                               placeholder="10-digit mobile number" required>
+                    </div>
+
+                    <div>
+                        <label>Pickup Location</label>
+                        <input id="crPickup" maxlength="150" placeholder="e.g. Rajbagh, Srinagar" required>
+                    </div>
+
+                    <div>
+                        <label>Drop Location</label>
+                        <input id="crDrop" maxlength="150" placeholder="e.g. Doodhpathri" required>
+                    </div>
+
+                    <div>
+                        <label>Journey Date</label>
+                        <input id="crDate" type="date" required>
+                    </div>
+
+                    <div>
+                        <label>Journey Time</label>
+                        <input id="crTime" type="time" required>
+                    </div>
+
+                    <div>
+                        <label>Distance (KM)</label>
+                        <input id="crKm" type="number" min="0.1" max="2000" step="0.1"
+                               oninput="updateRideFare()" required>
+                        <small>Approximate distance of your journey.</small>
+                    </div>
+
+                </div>
+
+                <div class="result" id="crFare" style="margin-top:18px">
+                    Enter the distance to see the fare.
+                </div>
+
+                <button class="calc-btn" id="crBtn" type="submit" style="margin-top:18px">
+                    Request Ride →
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="section-title">
+            <h2>📋 My Custom Rides</h2>
+            <p>Track your ride requests and see the driver once assigned.</p>
+        </div>
+
+        <div class="routes-box" style="margin-bottom:35px">
+            <div class="wrap" id="myRidesTable">Loading rides...</div>
         </div>
 
     </div>
@@ -1490,11 +1577,108 @@ async function loadMyBookings() {
 }
 
 
+// ---------- CUSTOM RIDES ----------
+
+function crMessage(text, type) {
+    const box = document.getElementById('crMsg');
+    box.textContent = text;
+    box.className = 'bk-msg ' + (type === 'success' ? 'bk-success' : 'bk-error');
+    box.style.display = text ? 'block' : 'none';
+}
+
+function updateRideFare() {
+    const box = document.getElementById('crFare');
+    const km = parseFloat(document.getElementById('crKm').value);
+    if(!rates || !Number.isFinite(km) || km <= 0) {
+        box.textContent = 'Enter the distance to see the fare.';
+        return;
+    }
+    const fare = Math.round((Number(rates.base_fare) + km * Number(rates.per_km)) * 100) / 100;
+    box.textContent = 'Total Fare: ₹' + fare + '  (₹' + rates.base_fare +
+        ' base + ' + km + ' km × ₹' + rates.per_km + ')';
+}
+
+async function submitRide(e) {
+    e.preventDefault();
+    crMessage('', 'error');
+    const btn = document.getElementById('crBtn');
+    btn.disabled = true;
+    try {
+        const res = await fetch('/api/ride-requests', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                passenger_name: document.getElementById('crName').value.trim(),
+                phone: document.getElementById('crPhone').value.trim(),
+                pickup: document.getElementById('crPickup').value.trim(),
+                drop: document.getElementById('crDrop').value.trim(),
+                journey_date: document.getElementById('crDate').value,
+                journey_time: document.getElementById('crTime').value,
+                distance_km: parseFloat(document.getElementById('crKm').value)
+            })
+        });
+        if(res.status === 401) { location.href = '/login'; return; }
+        let data = {};
+        try { data = await res.json(); } catch(x) {}
+        if(!res.ok) throw new Error(data.error || 'Ride request failed');
+        crMessage('Ride #' + data.request_id + ' requested! Total fare ₹' + data.total_fare +
+                  '. The admin will assign a driver.', 'success');
+        ['crName','crPhone','crPickup','crDrop','crKm'].forEach(id => document.getElementById(id).value = '');
+        updateRideFare();
+        await loadMyRides();
+    } catch(err) {
+        crMessage(err.message, 'error');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function loadMyRides() {
+    const box = document.getElementById('myRidesTable');
+    try {
+        const rows = await bkGet('/api/ride-requests');
+        if(!rows.length) {
+            box.innerHTML = '<div class="empty-note">You have no custom rides yet.</div>';
+            return;
+        }
+        box.innerHTML = `<table><thead><tr>
+            <th>ID</th><th>Passenger</th><th>Pickup</th><th>Drop</th><th>Date</th><th>Time</th>
+            <th>KM</th><th>Fare</th><th>Driver</th><th>Status</th></tr></thead><tbody>` +
+            rows.map(r => `<tr>
+                <td>${Number(r.id)}</td>
+                <td>${escapeHTML(r.passenger)}</td>
+                <td>${escapeHTML(r.pickup)}</td>
+                <td>${escapeHTML(r.drop)}</td>
+                <td>${escapeHTML(r.date)}</td>
+                <td>${escapeHTML(r.time)}</td>
+                <td>${Number(r.distance)}</td>
+                <td><b>₹${Number(r.fare)}</b></td>
+                <td>${r.driver ? escapeHTML(r.driver) + '<br><small>' + escapeHTML(r.driver_phone || '') + '</small>' : '-'}</td>
+                <td><span class="status status-${escapeHTML(r.status)}">${escapeHTML(r.status)}</span></td>
+            </tr>`).join('') + '</tbody></table>';
+    } catch(err) {
+        box.innerHTML = '<div class="error">' + escapeHTML(err.message) + '</div>';
+    }
+}
+
+function initCustomRide() {
+    const today = new Date().toLocaleDateString('en-CA');
+    const d = document.getElementById('crDate');
+    d.min = today;
+    d.value = today;
+    loadMyRides();
+    // fares need the rates loaded by load(); retry once they are ready
+    const t = setInterval(() => { if(rates) { updateRideFare(); clearInterval(t); } }, 300);
+}
+
+
 // START
 
 load();
 
 initBooking();
+
+initCustomRide();
 
 </script>
 

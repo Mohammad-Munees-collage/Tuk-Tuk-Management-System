@@ -28,6 +28,8 @@
   .role { padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: bold; text-transform: capitalize; }
   .role.admin { background: #f7e7bd; color: #7a5a10; }
   .role.user { background: #d9ebe0; color: #1f6b4f; }
+  .role.driver { background: #dbe7f3; color: #2c5a85; }
+  .live { padding: 3px 11px; border-radius: 12px; font-size: 12px; font-weight: bold; background: #fde3c8; color: #9a4d0c; }
   select { padding: 5px; border: 1px solid #bbb; border-radius: 4px; font-size: 13px; }
   form { background: #fff; padding: 14px; border-radius: 6px; margin-bottom: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
   form label { font-size: 12px; color: #555; display: block; margin-bottom: 3px; }
@@ -35,6 +37,19 @@
   form button { padding: 8px 16px; background: var(--green); color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
   .error { background: #fadbd8; color: #a93226; padding: 14px; border-radius: 6px; font-size: 14px; line-height: 1.6; }
   .note { font-size: 12px; color: #777; margin-top: 8px; }
+  .st { padding: 3px 11px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+  .st-Pending { background: #fbefc9; color: #8a6a10; }
+  .st-Assigned { background: #fde3c8; color: #9a4d0c; }
+  .st-Completed { background: #dbe7f3; color: #2c5a85; }
+  .st-Cancelled { background: #fadbd8; color: #a93226; }
+  .chip { display: inline-block; background: #e8efe9; color: var(--green); border-radius: 10px; padding: 2px 9px; font-size: 12px; margin: 1px 3px 1px 0; }
+  .manage { background: #fff; border: 1px solid var(--green); border-left: 4px solid var(--gold); border-radius: 6px; padding: 14px; margin-bottom: 16px; }
+  .manage h3 { color: var(--green); font-size: 16px; margin-bottom: 10px; }
+  .manage label { display: block; font-size: 14px; padding: 4px 0; cursor: pointer; }
+  .manage .row { display: flex; gap: 8px; margin-top: 12px; }
+  .manage .row button { padding: 8px 16px; background: var(--green); color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+  .manage .row button.grey { background: #ddd; color: #333; }
+  .small { padding: 5px 12px; font-size: 13px; background: var(--green); color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
   .empty { background: #fff; padding: 18px; border-radius: 6px; color: #777; font-size: 14px; }
   footer { text-align: center; font-size: 12px; color: #777; padding: 20px; }
 </style>
@@ -62,6 +77,8 @@
 // ---------- Data (loaded from MySQL through server.py) ----------
 let locations = [], vehicles = [], bookings = [], drivers = null, driverError = '';
 let users = null, userError = '';
+let allRoutes = [], manageId = null;
+let rides = null, rideError = '';
 let rates = {base_fare: 0, per_km: 0, routes: []};
 
 const BOOKING_STATUS = ['Pending', 'Confirmed', 'Cancelled', 'Completed'];
@@ -100,6 +117,7 @@ async function load() {
     try {
       const d = await api('/api/data');
       drivers = d.drivers || [];
+      allRoutes = await api('/api/admin/routes');
       driverError = '';
     } catch (e) {
       drivers = null;
@@ -114,6 +132,8 @@ async function load() {
       users = null;
       userError = e.message;
     }
+    try { rides = await api('/api/ride-requests'); rideError = ''; }
+    catch (e) { rides = null; rideError = e.message; }
     render();
   } catch (err) {
     document.getElementById('content').innerHTML =
@@ -123,7 +143,7 @@ async function load() {
 }
 
 // ---------- Tabs ----------
-const tabs = ['Bookings', 'Vehicles', 'Drivers', 'Users', 'Locations', 'Rates'];
+const tabs = ['Bookings', 'Ride Requests', 'Vehicles', 'Drivers', 'Users', 'Locations', 'Rates'];
 let current = 'Bookings';
 
 function renderNav() {
@@ -139,9 +159,17 @@ function renderCards() {
   document.getElementById('cards').innerHTML = `
     <div class="card"><b>${bookings.length}</b><span>Total bookings</span></div>
     <div class="card"><b>${pending}</b><span>Pending bookings</span></div>
+    <div class="card"><b>${rides ? rides.filter(r => r.status === 'Pending').length : '-'}</b><span>Ride requests to assign</span></div>
     <div class="card"><b>${free} / ${vehicles.length}</b><span>Vehicles available</span></div>
     <div class="card"><b>${users ? users.length : '-'}</b><span>Registered accounts</span></div>
     <div class="card"><b>${money(revenue)}</b><span>Confirmed + completed fare</span></div>`;
+}
+
+function driverSelect(v) {
+  if (drivers === null) return esc(v.driver || '-');
+  const opts = drivers.map(d =>
+    `<option value="${num(d.driver_id)}" ${String(d.driver_id) === String(v.driver_id) ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
+  return `<select onchange="setVehicleDriver(${num(v.id)}, this.value)"><option value="">Unassigned</option>${opts}</select>`;
 }
 
 function table(heads, rows) {
@@ -156,20 +184,43 @@ function render() {
 
   if (current === 'Bookings') {
     c.innerHTML = '<h2>Bookings</h2>' + table(
-      ['ID','Passenger','Phone','Vehicle','Pickup','Drop','Date','Time','Km','Fare','Status'],
+      ['ID','Passenger','Phone','Vehicle','Driver','Pickup','Drop','Date','Time','Km','Fare','Status'],
       bookings.map(b => [
-        esc(b.id), esc(b.passenger), esc(b.phone), esc(b.vehicle), locName(b.pickup), locName(b.drop),
+        esc(b.id), esc(b.passenger), esc(b.phone), esc(b.vehicle), esc(b.driver || '-'), locName(b.pickup), locName(b.drop),
         fmtDate(b.date), esc(b.time), esc(b.distance), money(b.fare),
-        `<select onchange="setBooking(${num(b.id)}, this.value)">${options(BOOKING_STATUS, b.status)}</select>`
+        b.status === 'Ongoing'
+          ? '<span class="live">Ongoing</span> <small>driver is on the journey</small>'
+          : `<select onchange="setBooking(${num(b.id)}, this.value)">${options(BOOKING_STATUS, b.status)}</select>`
       ]));
+  }
+
+  if (current === 'Ride Requests') {
+    if (rides === null) {
+      c.innerHTML = `<h2>Ride Requests</h2><div class="error"><b>Ride requests could not be loaded.</b><br>${esc(rideError)}<br><br>Make sure you added the ride_requests table in MySQL and restarted server.py.</div>`;
+    } else {
+      const open = rides.filter(r => r.status === 'Pending').length;
+      c.innerHTML = '<h2>Ride Requests (custom pickup / drop)</h2>' +
+        `<p class="note" style="margin:-6px 0 10px">${rides.length} requests, ${open} waiting for a driver</p>` +
+        table(['ID','User','Passenger','Phone','Pickup','Drop','Date','Time','Km','Fare','Assign driver','Status'],
+          rides.map(r => {
+            const closed = r.status === 'Completed' || r.status === 'Cancelled';
+            const dopts = (drivers || []).map(d =>
+              `<option value="${num(d.driver_id)}" ${String(d.driver_id) === String(r.driver_id) ? 'selected' : ''}>${esc(d.name)}${d.vehicles ? ' (' + esc(d.vehicles) + ')' : ''}</option>`).join('');
+            return [esc(r.id), esc(r.user), esc(r.passenger), esc(r.phone), esc(r.pickup), esc(r.drop),
+              fmtDate(r.date), esc(r.time), esc(r.distance), money(r.fare),
+              `<select ${closed ? 'disabled' : ''} onchange="assignRide(${num(r.id)}, this.value)"><option value="">Unassigned</option>${dopts}</select>`,
+              closed ? `<span class="st st-${esc(r.status)}">${esc(r.status)}</span>`
+                     : `<select onchange="setRideStatus(${num(r.id)}, this.value)">${options(['Pending','Assigned','Completed','Cancelled'], r.status)}</select>`];
+          }));
+    }
   }
 
   if (current === 'Vehicles') {
     c.innerHTML = '<h2>Vehicles</h2>' + table(
-      ['ID','Name','Model','Reg No','Seats','AC','Base fare','Per km','Status'],
+      ['ID','Name','Model','Reg No','Seats','AC','Base fare','Per km','Driver','Status'],
       vehicles.map(v => [
         esc(v.id), esc(v.name), esc(v.model), esc(v.registration), esc(v.seats), esc(v.ac),
-        money(v.base_fare), money(v.per_km),
+        money(v.base_fare), money(v.per_km), driverSelect(v),
         `<select onchange="setVehicle(${num(v.id)}, this.value)">${options(VEHICLE_STATUS, v.status)}</select>`
       ]));
   }
@@ -181,8 +232,17 @@ function render() {
     } else if (!drivers.length) {
       c.innerHTML = '<h2>Drivers</h2><div class="empty">No drivers in the database yet.</div>';
     } else {
-      c.innerHTML = '<h2>Drivers</h2>' + table(['ID','Name','Phone','License No','Status'],
-        drivers.map(d => [esc(d.driver_id), esc(d.name), esc(d.phone), esc(d.license_no), esc(d.status)]));
+      const md = drivers.find(x => String(x.driver_id) === String(manageId));
+      const panel = md ? `<div class="manage"><h3>Assign routes to ${esc(md.name)}</h3>` +
+        allRoutes.map(r => `<label><input type="checkbox" class="rt" value="${num(r.id)}" ${(md.route_ids || []).includes(r.id) ? 'checked' : ''}> ${esc(r.from)} &rarr; ${esc(r.to)} (${esc(r.km)} km)</label>`).join('') +
+        `<div class="row"><button onclick="saveRoutes(${num(md.driver_id)})">Save routes</button><button class="grey" onclick="manageId=null;render()">Cancel</button></div></div>` : '';
+      c.innerHTML = '<h2>Drivers</h2>' + panel + table(['ID','Name','Phone','License No','Username','Assign vehicle','Routes','Status'],
+        drivers.map(d => [esc(d.driver_id), esc(d.name), esc(d.phone), esc(d.license_no), esc(d.username || '-'),
+          `<select onchange="assignVehicle(${num(d.driver_id)}, this.value)"><option value="">Not assigned</option>` +
+            vehicles.map(v => `<option value="${num(v.id)}" ${String(v.id) === String(d.vehicle_id) ? 'selected' : ''}>${esc(v.name)}${v.driver_id && String(v.driver_id) !== String(d.driver_id) ? ' (taken by ' + esc(v.driver) + ')' : ''}</option>`).join('') + `</select>`,
+          ((d.route_ids || []).length ? d.routes.split(', ').map(r => `<span class="chip">${esc(r)}</span>`).join('') : '<span class="note">None</span>') +
+            ` <button class="small" onclick="manageId=${num(d.driver_id)};render()">Assign routes</button>`,
+          esc(d.status)]));
     }
   }
 
@@ -192,8 +252,9 @@ function render() {
         Make sure you replaced server.py with the new version and restarted it (Ctrl+C, then python server.py).</div>`;
     } else {
       const admins = users.filter(u => u.role === 'admin').length;
+      const driverAccts = users.filter(u => u.role === 'driver').length;
       c.innerHTML = `<h2>All User Accounts</h2>
-        <p class="note" style="margin:-6px 0 10px">${users.length} accounts: ${admins} admin, ${users.length - admins} user</p>` +
+        <p class="note" style="margin:-6px 0 10px">${users.length} accounts: ${admins} admin, ${driverAccts} driver, ${users.length - admins - driverAccts} user</p>` +
         table(['ID','Username','Full name','Role','Bookings made'],
           users.map(u => [esc(u.id), esc(u.username), esc(u.name),
             `<span class="role ${esc(u.role)}">${esc(u.role)}</span>`, esc(u.bookings)]));
@@ -227,6 +288,32 @@ async function setBooking(id, status) {
 async function setVehicle(id, status) {
   try { await api(`/api/vehicles/${id}/status`, 'PUT', {status}); await load(); }
   catch (err) { alert(err.message); await load(); }
+}
+
+async function setVehicleDriver(id, driver_id) {
+  try { await api(`/api/vehicles/${id}/driver`, 'PUT', {driver_id: driver_id || null}); await load(); }
+  catch (err) { alert(err.message); await load(); }
+}
+
+async function assignRide(id, driver_id) {
+  try { await api(`/api/ride-requests/${id}/driver`, 'PUT', {driver_id: driver_id || null}); await load(); }
+  catch (err) { alert(err.message); await load(); }
+}
+
+async function setRideStatus(id, status) {
+  try { await api(`/api/ride-requests/${id}/status`, 'PUT', {status}); await load(); }
+  catch (err) { alert(err.message); await load(); }
+}
+
+async function assignVehicle(driverId, vehicleId) {
+  try { await api(`/api/drivers/${driverId}/vehicle`, 'PUT', {vehicle_id: vehicleId || null}); await load(); }
+  catch (err) { alert(err.message); await load(); }
+}
+
+async function saveRoutes(driverId) {
+  const ids = [...document.querySelectorAll('.rt:checked')].map(x => +x.value);
+  try { await api(`/api/drivers/${driverId}/routes`, 'PUT', {route_ids: ids}); manageId = null; await load(); }
+  catch (err) { alert(err.message); }
 }
 
 async function saveRates(e) {

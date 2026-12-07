@@ -19,7 +19,7 @@ CREATE TABLE users (
     username VARCHAR(30) NOT NULL UNIQUE,
     password_hash CHAR(64) NOT NULL,
     full_name VARCHAR(100) NOT NULL,
-    role ENUM('admin','user') NOT NULL
+    role ENUM('admin','user','driver') NOT NULL
 );
 
 
@@ -44,7 +44,11 @@ CREATE TABLE drivers (
     phone VARCHAR(15) NOT NULL UNIQUE,
     license_no VARCHAR(30) NOT NULL UNIQUE,
     status ENUM('Available','Assigned','Inactive')
-    DEFAULT 'Available'
+    DEFAULT 'Available',
+    user_id INT UNIQUE,          -- login account of this driver
+
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id)
 );
 
 
@@ -192,7 +196,11 @@ INSERT INTO users
 VALUES
 ('admin', SHA2('admin123',256), 'System Admin', 'admin'),
 ('user', SHA2('user123',256), 'Guest User', 'user'),
-('aamir', SHA2('aamir123',256), 'Aamir Hussain', 'user');
+('aamir', SHA2('aamir123',256), 'Aamir Hussain', 'user'),
+('bilal', SHA2('bilal123',256), 'Bilal Ahmad Dar', 'driver'),
+('mushtaq', SHA2('mushtaq123',256), 'Mushtaq Ahmad Bhat', 'driver'),
+('irfan', SHA2('irfan123',256), 'Irfan Mir', 'driver'),
+('showkat', SHA2('showkat123',256), 'Showkat Lone', 'driver');
 
 
 -- LOCATIONS
@@ -212,12 +220,16 @@ VALUES
 -- DRIVERS
 
 INSERT INTO drivers
-(name, phone, license_no)
+(name, phone, license_no, user_id)
 VALUES
-('Bilal Ahmad Dar', '9000000001', 'JK01-2018-0412'),
-('Mushtaq Ahmad Bhat', '9000000002', 'JK01-2016-0873'),
-('Irfan Mir', '9000000003', 'JK01-2020-1190'),
-('Showkat Lone', '9000000004', 'JK01-2019-0655');
+('Bilal Ahmad Dar', '9000000001', 'JK01-2018-0412',
+ (SELECT user_id FROM users WHERE username='bilal')),
+('Mushtaq Ahmad Bhat', '9000000002', 'JK01-2016-0873',
+ (SELECT user_id FROM users WHERE username='mushtaq')),
+('Irfan Mir', '9000000003', 'JK01-2020-1190',
+ (SELECT user_id FROM users WHERE username='irfan')),
+('Showkat Lone', '9000000004', 'JK01-2019-0655',
+ (SELECT user_id FROM users WHERE username='showkat'));
 
 
 -- VEHICLES

@@ -209,7 +209,7 @@ header {
     flex: 1;
     border: none;
     background: transparent;
-    padding: 12px;
+    padding: 12px 6px;
     cursor: pointer;
     border-radius: 7px;
     font-size: 14px;
@@ -696,6 +696,13 @@ footer span {
 
         </button>
 
+        <button id="tDriver"
+                onclick="setRole('driver')">
+
+            Driver Login
+
+        </button>
+
         <button id="tAdmin"
                 onclick="setRole('admin')">
 
@@ -821,21 +828,35 @@ function setRole(r) {
 
     role = r;
 
-    document.getElementById('tUser').className =
-        r === 'user' ? 'active' : '';
+    ['user', 'driver', 'admin'].forEach(function(x) {
 
-    document.getElementById('tAdmin').className =
-        r === 'admin' ? 'active' : '';
+        document.getElementById(
+            't' + x.charAt(0).toUpperCase() + x.slice(1)
+        ).className = r === x ? 'active' : '';
 
-    document.getElementById('title').textContent =
-        r === 'admin' ? 'Admin Login' : 'Welcome Back!';
+    });
 
-    document.getElementById('subtitle').textContent =
-        r === 'admin'
-        ? 'Access your administration panel'
-        : 'Login to continue your journey';
+    const titles = {
+        user: 'Welcome Back!',
+        driver: 'Driver Login',
+        admin: 'Admin Login'
+    };
+
+    const subtitles = {
+        user: 'Login to continue your journey',
+        driver: 'Accept and manage your trips',
+        admin: 'Access your administration panel'
+    };
+
+    document.getElementById('title').textContent = titles[r];
+
+    document.getElementById('subtitle').textContent = subtitles[r];
 
     document.getElementById('msg').style.display = 'none';
+
+    // Create Account exists for users and drivers only
+    document.getElementById('registerText').style.display =
+        r === 'admin' ? 'none' : 'block';
 
 }
 
@@ -919,6 +940,11 @@ function forgotPassword() {
 
 function showRegister() {
 
+    if(role === 'driver') {
+        showDriverRegister();
+        return;
+    }
+
     document.getElementById('title').textContent =
         'Create Account';
 
@@ -993,10 +1019,123 @@ function showRegister() {
 
     document.getElementById('registerText').innerHTML = `
         Already registered?
-        <a onclick="location.reload()">Login Here</a>
+        <a onclick="backToLogin()">Login Here</a>
     `;
 
     document.getElementById('tabs').style.display = 'none';
+
+}
+
+
+function backToLogin() {
+
+    // reload the page, keeping the Driver tab selected for drivers
+    location.hash = role === 'driver' ? 'driver' : '';
+
+    location.reload();
+
+}
+
+
+function showDriverRegister() {
+
+    document.getElementById('title').textContent =
+        'Driver Sign Up';
+
+    document.getElementById('subtitle').textContent =
+        'Join Kashmir Cabs as a driver';
+
+    document.getElementById('msg').style.display = 'none';
+
+    document.getElementById('loginForm').innerHTML = `
+
+        <div class="input-group">
+            <label>Full Name</label>
+            <input id="dName" placeholder="Enter your full name" required>
+        </div>
+
+        <div class="input-group">
+            <label>Username</label>
+            <input id="dUser" placeholder="Choose username" required>
+        </div>
+
+        <div class="input-group">
+            <label>Phone Number</label>
+            <input id="dPhone" type="tel" inputmode="numeric"
+                   placeholder="e.g. 9000000005" required>
+        </div>
+
+        <div class="input-group">
+            <label>Driving License Number</label>
+            <input id="dLicense" placeholder="e.g. JK01-2021-0001" required>
+        </div>
+
+        <div class="input-group">
+            <label>Password</label>
+            <div class="password">
+                <input id="dPass" type="password" minlength="8"
+                       placeholder="Create password (min 8 characters)" required>
+                <button type="button" class="toggle"
+                        onclick="togglePassword('dPass',this)">Show</button>
+            </div>
+        </div>
+
+        <button class="go" type="submit">
+            Create Driver Account →
+        </button>
+
+    `;
+
+    document.getElementById('loginForm').onsubmit = registerDriver;
+
+    document.getElementById('registerText').innerHTML = `
+        Already registered?
+        <a onclick="backToLogin()">Login Here</a>
+    `;
+
+    document.getElementById('tabs').style.display = 'none';
+
+}
+
+
+async function registerDriver(e) {
+
+    e.preventDefault();
+
+    const details = {
+        name: document.getElementById('dName').value,
+        username: document.getElementById('dUser').value,
+        phone: document.getElementById('dPhone').value,
+        license_no: document.getElementById('dLicense').value,
+        password: document.getElementById('dPass').value
+    };
+
+    try {
+
+        const res = await fetch('/api/register-driver', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(details)
+        });
+
+        const data = await res.json();
+
+        if(!res.ok) {
+            throw new Error(data.error || 'Registration failed');
+        }
+
+        showMessage(
+            data.message || 'Driver account created successfully!',
+            'success'
+        );
+
+    }
+
+    catch(err) {
+
+        showMessage(err.message);
+
+    }
 
 }
 
@@ -1052,6 +1191,10 @@ async function registerUser(e) {
 
     }
 
+}
+
+if(location.hash === '#driver') {
+    setRole('driver');
 }
 
 </script>

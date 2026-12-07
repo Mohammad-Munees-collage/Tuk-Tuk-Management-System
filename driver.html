@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driver - Kashmir Cabs</title>
+<style>
+  :root { --green:#134031; --green2:#1f6b4f; --cream:#f5f1e8; --gold:#e0b861; --ink:#1d2a24; --line:#e6e0d2; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: var(--cream); color: var(--ink); }
+  header { background: var(--green); color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 22px; letter-spacing: .5px; }
+  header p { font-size: 12px; color: var(--gold); letter-spacing: 2px; margin-top: 3px; text-transform: uppercase; }
+  .logout { background: var(--gold); color: var(--green); border: 0; padding: 7px 16px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; margin-left: 10px; }
+  nav { display: flex; gap: 6px; padding: 12px 24px; background: #fff; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  nav button { padding: 8px 16px; border: 1px solid var(--green); background: #fff; color: var(--green); border-radius: 4px; cursor: pointer; font-size: 14px; }
+  nav button.active { background: var(--green); color: #fff; }
+  main { padding: 20px 24px; max-width: 1100px; margin: auto; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .card { flex: 1; min-width: 160px; background: #fff; padding: 14px; border-radius: 6px; border-left: 4px solid var(--gold); }
+  .card b { display: block; font-size: 22px; color: var(--green); }
+  .card span { font-size: 13px; color: #555; }
+  h2 { margin-bottom: 12px; font-size: 18px; color: var(--green); }
+  .wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; overflow: hidden; }
+  th, td { padding: 10px 12px; text-align: left; font-size: 14px; border-bottom: 1px solid #eee; white-space: nowrap; }
+  th { background: #e8efe9; color: var(--green); }
+  a { color: var(--green2); }
+  .route { font-weight: bold; }
+  .status { padding: 3px 11px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+  .status-Pending   { background: #fbefc9; color: #8a6a10; }
+  .status-Confirmed { background: #d9ebe0; color: #1f6b4f; }
+  .status-Completed { background: #dbe7f3; color: #2c5a85; }
+  .status-Assigned { background: #fde3c8; color: #9a4d0c; }
+  .status-Cancelled { background: #fadbd8; color: #a93226; }
+  .btn { padding: 6px 12px; border: 0; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; margin-right: 4px; }
+  .btn.ok { background: var(--green2); color: #fff; }
+  .btn.no { background: #fadbd8; color: #a93226; }
+  .btn.done { background: #dbe7f3; color: #2c5a85; }
+  .error { background: #fadbd8; color: #a93226; padding: 14px; border-radius: 6px; font-size: 14px; line-height: 1.6; }
+  .warn { background: #fbefc9; color: #8a6a10; padding: 14px; border-radius: 6px; font-size: 14px; line-height: 1.6; margin-bottom: 16px; }
+  .empty { background: #fff; padding: 18px; border-radius: 6px; color: #777; font-size: 14px; }
+  .profile { background: #fff; border-radius: 6px; padding: 16px; margin-bottom: 16px; line-height: 2; font-size: 14px; }
+  .profile b { display: inline-block; min-width: 130px; color: var(--green); }
+  footer { text-align: center; font-size: 12px; color: #777; padding: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Kashmir Cabs &mdash; Driver</h1>
+    <p>Your journey, our responsibility</p>
+  </div>
+  <div><span id="who"></span><button class="logout" onclick="logout()">Logout</button></div>
+</header>
+
+<nav id="nav"></nav>
+
+<main>
+  <div class="cards" id="cards"></div>
+  <div id="content"></div>
+</main>
+
+<footer>Kashmir Cabs &bull; Driver panel</footer>
+
+<script>
+let locations = [], bookings = [], profile = null, rides = [];
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => Number(v) || 0;
+const money = v => '&#8377;' + num(v).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const locName = v => { const l = locations.find(x => String(x.id) === String(v)); return esc(l ? l.name : v); };
+const fmtDate = v => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? esc(v) : d.toISOString().slice(0, 10); };
+const fmtTime = v => esc(String(v ?? '').replace(/:\d\d$/, ''));
+
+async function api(url, method = 'GET', body) {
+  const res = await fetch(url, {
+    method,
+    headers: {'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (res.status === 401) { location.href = '/login'; throw new Error('Please log in.'); }
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function load() {
+  try {
+    const [me, loc, book, prof] = await Promise.all([
+      api('/api/me'), api('/api/locations'), api('/api/bookings'), api('/api/driver/profile')
+    ]);
+    locations = loc || []; bookings = book || []; profile = prof;
+    try { rides = await api('/api/ride-requests'); } catch (e) { rides = []; }
+    document.getElementById('who').textContent = 'Driver: ' + me.name;
+    render();
+  } catch (err) {
+    document.getElementById('content').innerHTML =
+      `<div class="error"><b>Could not load your data.</b><br>${esc(err.message)}<br><br>
+       Check that server.py is running (restart it after replacing the files) and the database was updated.</div>`;
+  }
+}
+
+// ---------- Tabs ----------
+const tabs = ['Requests', 'Confirmed', 'Custom Rides', 'History', 'My Profile'];
+let current = 'Requests';
+
+const byWhen = (a, b) => (String(a.date) + String(a.time)).localeCompare(String(b.date) + String(b.time));
+
+function renderNav() {
+  document.getElementById('nav').innerHTML = tabs.map(t =>
+    `<button class="${t === current ? 'active' : ''}" onclick="current='${t}';render()">${t}</button>`).join('');
+}
+
+function renderCards() {
+  const pending = bookings.filter(b => b.status === 'Pending').length;
+  const confirmed = bookings.filter(b => b.status === 'Confirmed').length;
+  const done = bookings.filter(b => b.status === 'Completed');
+  const earned = done.reduce((s, b) => s + num(b.fare), 0);
+  document.getElementById('cards').innerHTML = `
+    <div class="card"><b>${pending}</b><span>New requests</span></div>
+    <div class="card"><b>${rides.filter(r => r.status === 'Assigned').length}</b><span>Custom rides assigned</span></div>
+    <div class="card"><b>${confirmed}</b><span>Confirmed trips</span></div>
+    <div class="card"><b>${done.length}</b><span>Completed trips</span></div>
+    <div class="card"><b>${money(earned)}</b><span>Completed fare</span></div>`;
+}
+
+function table(heads, rows) {
+  if (!rows.length) return '<div class="empty">Nothing to show yet.</div>';
+  return `<div class="wrap"><table><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr>` +
+    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + `</table></div>`;
+}
+
+const route = b => `<span class="route">${locName(b.pickup)} &rarr; ${locName(b.drop)}</span>`;
+const phoneLink = p => `<a href="tel:${esc(p)}">${esc(p)}</a>`;
+const badge = s => `<span class="status status-${esc(s)}">${esc(s)}</span>`;
+
+function actions(b) {
+  if (b.status === 'Pending')
+    return `<button class="btn ok" onclick="setStatus(${num(b.id)}, 'Confirmed')">Confirm</button>` +
+           `<button class="btn no" onclick="setStatus(${num(b.id)}, 'Cancelled')">Decline</button>`;
+  if (b.status === 'Confirmed')
+    return `<button class="btn done" onclick="setStatus(${num(b.id)}, 'Completed')">Mark completed</button>` +
+           `<button class="btn no" onclick="setStatus(${num(b.id)}, 'Cancelled')">Cancel</button>`;
+  return badge(b.status);
+}
+
+const HEADS = ['ID','Passenger','Phone','Route (pickup &rarr; drop)','Date','Time','Km','Fare','Vehicle'];
+const cols = b => [esc(b.id), esc(b.passenger), phoneLink(b.phone), route(b), fmtDate(b.date),
+                   fmtTime(b.time), esc(b.distance), money(b.fare), esc(b.vehicle)];
+
+function render() {
+  renderNav(); renderCards();
+  const c = document.getElementById('content');
+
+  const noVehicle = profile && !profile.vehicles.length
+    ? `<div class="warn"><b>No vehicle assigned yet.</b> The admin must assign a vehicle to you before bookings can reach you.</div>`
+    : '';
+
+  if (current === 'Requests') {
+    const list = bookings.filter(b => b.status === 'Pending').sort(byWhen);
+    c.innerHTML = noVehicle + '<h2>New Booking Requests</h2>' +
+      table([...HEADS, 'Action'], list.map(b => [...cols(b), actions(b)]));
+  }
+
+  if (current === 'Confirmed') {
+    const list = bookings.filter(b => b.status === 'Confirmed').sort(byWhen);
+    c.innerHTML = noVehicle + '<h2>My Confirmed Trips</h2>' +
+      table([...HEADS, 'Action'], list.map(b => [...cols(b), actions(b)]));
+  }
+
+  if (current === 'Custom Rides') {
+    const list = rides.slice().sort((a, b) => (a.status === 'Assigned' ? 0 : 1) - (b.status === 'Assigned' ? 0 : 1));
+    c.innerHTML = noVehicle + '<h2>Custom Rides Assigned To Me</h2>' +
+      table(['ID','Passenger','Phone','Pickup','Drop','Date','Time','Km','Fare','Action'],
+        list.map(r => [esc(r.id), esc(r.passenger), phoneLink(r.phone), esc(r.pickup), esc(r.drop),
+          fmtDate(r.date), fmtTime(r.time), esc(r.distance), money(r.fare),
+          r.status === 'Assigned'
+            ? `<button class="btn done" onclick="rideStatus(${num(r.id)}, 'Completed')">Mark completed</button><button class="btn no" onclick="rideStatus(${num(r.id)}, 'Declined')">Decline</button>`
+            : badge(r.status)]));
+  }
+
+  if (current === 'History') {
+    const list = bookings.filter(b => b.status === 'Completed' || b.status === 'Cancelled').sort(byWhen).reverse();
+    c.innerHTML = '<h2>Trip History</h2>' +
+      table([...HEADS, 'Status'], list.map(b => [...cols(b), badge(b.status)]));
+  }
+
+  if (current === 'My Profile') {
+    const veh = profile.vehicles.length
+      ? table(['Vehicle','Model','Reg No','Seats','AC','Status'],
+          profile.vehicles.map(v => [esc(v.name), esc(v.model), esc(v.registration || '-'), esc(v.seats), esc(v.ac), esc(v.status)]))
+      : '<div class="warn">No vehicle assigned yet. Ask the admin to assign one.</div>';
+    c.innerHTML = `<h2>My Profile</h2>
+      <div class="profile">
+        <div><b>Name</b>${esc(profile.name)}</div>
+        <div><b>Phone</b>${esc(profile.phone)}</div>
+        <div><b>License No</b>${esc(profile.license_no)}</div>
+        <div><b>Status</b>${esc(profile.status)}</div>
+      </div>
+      <h2>My Vehicle</h2>` + veh +
+      '<h2 style="margin-top:20px">My Routes</h2>' +
+      ((profile.routes || []).length
+        ? table(['Pickup','Drop','Distance (km)'], profile.routes.map(r => [esc(r.from), esc(r.to), esc(r.km)]))
+        : '<div class="warn">No routes assigned yet. Ask the admin to assign routes.</div>');
+  }
+}
+
+// ---------- Actions ----------
+async function setStatus(id, status) {
+  if ((status === 'Cancelled' || status === 'Completed') &&
+      !confirm(`Mark booking #${id} as ${status}?`)) return;
+  try { await api(`/api/driver/bookings/${id}/status`, 'PUT', {status}); await load(); }
+  catch (err) { alert(err.message); await load(); }
+}
+
+async function rideStatus(id, status) {
+  const msg = status === 'Declined' ? `Decline ride #${id}? It goes back to the admin.` : `Mark ride #${id} as completed?`;
+  if (!confirm(msg)) return;
+  try { await api(`/api/driver/ride-requests/${id}/status`, 'PUT', {status}); await load(); }
+  catch (err) { alert(err.message); await load(); }
+}
+
+async function logout() {
+  await fetch('/api/logout', {method: 'POST'});
+  location.href = '/login';
+}
+
+load();
+</script>
+</body>
+</html>
