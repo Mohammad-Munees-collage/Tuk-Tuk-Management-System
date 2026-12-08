@@ -80,6 +80,8 @@ let users = null, userError = '';
 let allRoutes = [], manageId = null;
 let rides = null, rideError = '';
 let rates = {base_fare: 0, per_km: 0, routes: []};
+const approvedDrivers = () => (drivers || []).filter(d => d.approval_status === 'Approved');
+const pendingDrivers = () => (drivers || []).filter(d => d.approval_status === 'Pending');
 
 const BOOKING_STATUS = ['Pending', 'Confirmed', 'Cancelled', 'Completed'];
 const VEHICLE_STATUS = ['Available', 'Booked', 'Maintenance'];
@@ -147,8 +149,9 @@ const tabs = ['Bookings', 'Ride Requests', 'Vehicles', 'Drivers', 'Users', 'Loca
 let current = 'Bookings';
 
 function renderNav() {
+  const np = pendingDrivers().length;
   document.getElementById('nav').innerHTML = tabs.map(t =>
-    `<button class="${t === current ? 'active' : ''}" onclick="current='${t}';render()">${t}</button>`).join('');
+    `<button class="${t === current ? 'active' : ''}" onclick="current='${t}';render()">${t}${t === 'Drivers' && np ? ` (${np} new)` : ''}</button>`).join('');
 }
 
 function renderCards() {
@@ -160,6 +163,7 @@ function renderCards() {
     <div class="card"><b>${bookings.length}</b><span>Total bookings</span></div>
     <div class="card"><b>${pending}</b><span>Pending bookings</span></div>
     <div class="card"><b>${rides ? rides.filter(r => r.status === 'Pending').length : '-'}</b><span>Ride requests to assign</span></div>
+    <div class="card"><b>${drivers ? pendingDrivers().length : '-'}</b><span>Driver applications</span></div>
     <div class="card"><b>${free} / ${vehicles.length}</b><span>Vehicles available</span></div>
     <div class="card"><b>${users ? users.length : '-'}</b><span>Registered accounts</span></div>
     <div class="card"><b>${money(revenue)}</b><span>Confirmed + completed fare</span></div>`;
@@ -167,7 +171,7 @@ function renderCards() {
 
 function driverSelect(v) {
   if (drivers === null) return esc(v.driver || '-');
-  const opts = drivers.map(d =>
+  const opts = approvedDrivers().map(d =>
     `<option value="${num(d.driver_id)}" ${String(d.driver_id) === String(v.driver_id) ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
   return `<select onchange="setVehicleDriver(${num(v.id)}, this.value)"><option value="">Unassigned</option>${opts}</select>`;
 }
@@ -204,7 +208,7 @@ function render() {
         table(['ID','User','Passenger','Phone','Pickup','Drop','Date','Time','Km','Fare','Assign driver','Status'],
           rides.map(r => {
             const closed = r.status === 'Completed' || r.status === 'Cancelled';
-            const dopts = (drivers || []).map(d =>
+            const dopts = approvedDrivers().map(d =>
               `<option value="${num(d.driver_id)}" ${String(d.driver_id) === String(r.driver_id) ? 'selected' : ''}>${esc(d.name)}${d.vehicles ? ' (' + esc(d.vehicles) + ')' : ''}</option>`).join('');
             return [esc(r.id), esc(r.user), esc(r.passenger), esc(r.phone), esc(r.pickup), esc(r.drop),
               fmtDate(r.date), esc(r.time), esc(r.distance), money(r.fare),
@@ -233,11 +237,26 @@ function render() {
       c.innerHTML = '<h2>Drivers</h2><div class="empty">No drivers in the database yet.</div>';
     } else {
       const md = drivers.find(x => String(x.driver_id) === String(manageId));
+      const pend = pendingDrivers();
+      const applications = pend.length
+        ? '<h2>New Driver Applications</h2>' +
+          '<p class="note" style="margin:-6px 0 10px">These drivers cannot log in until you approve them.</p>' +
+          table(['ID','Name','Phone','License No','Username','Action'],
+            pend.map(d => [esc(d.driver_id), esc(d.name), esc(d.phone), esc(d.license_no), esc(d.username || '-'),
+              `<button class="small" onclick="setApproval(${num(d.driver_id)}, 'Approved')">Approve</button> ` +
+              `<button class="small" style="background:#a93226" onclick="setApproval(${num(d.driver_id)}, 'Rejected')">Reject</button>`])) +
+          '<div style="height:20px"></div>'
+        : '';
+      const others = drivers.filter(d => d.approval_status !== 'Pending');
       const panel = md ? `<div class="manage"><h3>Assign routes to ${esc(md.name)}</h3>` +
         allRoutes.map(r => `<label><input type="checkbox" class="rt" value="${num(r.id)}" ${(md.route_ids || []).includes(r.id) ? 'checked' : ''}> ${esc(r.from)} &rarr; ${esc(r.to)} (${esc(r.km)} km)</label>`).join('') +
         `<div class="row"><button onclick="saveRoutes(${num(md.driver_id)})">Save routes</button><button class="grey" onclick="manageId=null;render()">Cancel</button></div></div>` : '';
-      c.innerHTML = '<h2>Drivers</h2>' + panel + table(['ID','Name','Phone','License No','Username','Assign vehicle','Routes','Status'],
-        drivers.map(d => [esc(d.driver_id), esc(d.name), esc(d.phone), esc(d.license_no), esc(d.username || '-'),
+      c.innerHTML = applications + '<h2>Drivers</h2>' + panel + table(['ID','Name','Phone','License No','Username','Assign vehicle','Routes','Status'],
+        others.map(d => d.approval_status === 'Rejected'
+          ? [esc(d.driver_id), esc(d.name), esc(d.phone), esc(d.license_no), esc(d.username || '-'),
+             '<span class="note">-</span>', '<span class="note">-</span>',
+             `<span class="st st-Cancelled">Rejected</span> <button class="small" onclick="setApproval(${num(d.driver_id)}, 'Approved')">Approve</button>`]
+          : [esc(d.driver_id), esc(d.name), esc(d.phone), esc(d.license_no), esc(d.username || '-'),
           `<select onchange="assignVehicle(${num(d.driver_id)}, this.value)"><option value="">Not assigned</option>` +
             vehicles.map(v => `<option value="${num(v.id)}" ${String(v.id) === String(d.vehicle_id) ? 'selected' : ''}>${esc(v.name)}${v.driver_id && String(v.driver_id) !== String(d.driver_id) ? ' (taken by ' + esc(v.driver) + ')' : ''}</option>`).join('') + `</select>`,
           ((d.route_ids || []).length ? d.routes.split(', ').map(r => `<span class="chip">${esc(r)}</span>`).join('') : '<span class="note">None</span>') +
@@ -307,6 +326,13 @@ async function setRideStatus(id, status) {
 
 async function assignVehicle(driverId, vehicleId) {
   try { await api(`/api/drivers/${driverId}/vehicle`, 'PUT', {vehicle_id: vehicleId || null}); await load(); }
+  catch (err) { alert(err.message); await load(); }
+}
+
+async function setApproval(driverId, status) {
+  const d = (drivers || []).find(x => x.driver_id === driverId);
+  if (status === 'Rejected' && !confirm(`Reject ${d ? d.name : 'this driver'}? They will not be able to log in.`)) return;
+  try { await api(`/api/drivers/${driverId}/approval`, 'PUT', {status}); await load(); }
   catch (err) { alert(err.message); await load(); }
 }
 

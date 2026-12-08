@@ -42,6 +42,12 @@
   .empty { background: #fff; padding: 18px; border-radius: 6px; color: #777; font-size: 14px; }
   .profile { background: #fff; border-radius: 6px; padding: 16px; margin-bottom: 16px; line-height: 2; font-size: 14px; }
   .profile b { display: inline-block; min-width: 130px; color: var(--green); }
+  .toggle { display: inline-block; padding: 7px 16px; border: 0; border-radius: 16px; cursor: pointer; font-size: 13px; font-weight: bold; margin-right: 8px; }
+  .toggle.on { background: #d9ebe0; color: #1f6b4f; }
+  .toggle.off { background: #e5e5e5; color: #666; }
+  .box { background: #fff; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+  .box input { padding: 8px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; margin: 4px 6px 4px 0; }
+  .today { background: #fff8e1; }
   footer { text-align: center; font-size: 12px; color: #777; padding: 20px; }
 </style>
 </head>
@@ -119,18 +125,26 @@ function renderCards() {
   const confirmed = bookings.filter(b => b.status === 'Confirmed').length;
   const done = bookings.filter(b => b.status === 'Completed');
   const earned = done.reduce((s, b) => s + num(b.fare), 0);
+  const ym = new Date().toLocaleDateString('en-CA').slice(0, 7);
+  const doneRides = rides.filter(r => r.status === 'Completed');
+  const month = [...done, ...doneRides].filter(x => fmtDate(x.date).startsWith(ym)).reduce((s, x) => s + num(x.fare), 0);
+  const todayStr = new Date().toLocaleDateString('en-CA');
+  const todayCount = bookings.filter(b => b.status === 'Confirmed' && fmtDate(b.date) === todayStr).length +
+                     rides.filter(r => r.status === 'Assigned' && fmtDate(r.date) === todayStr).length;
   document.getElementById('cards').innerHTML = `
+    <div class="card"><b>${todayCount}</b><span>Trips today</span></div>
+    <div class="card"><b>${money(month)}</b><span>Earned this month</span></div>
     <div class="card"><b>${pending}</b><span>New requests</span></div>
     <div class="card"><b>${rides.filter(r => r.status === 'Assigned').length}</b><span>Custom rides assigned</span></div>
     <div class="card"><b>${confirmed}</b><span>Confirmed trips</span></div>
     <div class="card"><b>${done.length}</b><span>Completed trips</span></div>
-    <div class="card"><b>${money(earned)}</b><span>Completed fare</span></div>`;
+    <div class="card"><b>${money(earned + doneRides.reduce((s, r) => s + num(r.fare), 0))}</b><span>Total completed fare</span></div>`;
 }
 
 function table(heads, rows) {
   if (!rows.length) return '<div class="empty">Nothing to show yet.</div>';
   return `<div class="wrap"><table><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr>` +
-    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + `</table></div>`;
+    rows.map(r => `<tr${r.today ? ' class="today"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + `</table></div>`;
 }
 
 const route = b => `<span class="route">${locName(b.pickup)} &rarr; ${locName(b.drop)}</span>`;
@@ -148,7 +162,9 @@ function actions(b) {
 }
 
 const HEADS = ['ID','Passenger','Phone','Route (pickup &rarr; drop)','Date','Time','Km','Fare','Vehicle'];
-const cols = b => [esc(b.id), esc(b.passenger), phoneLink(b.phone), route(b), fmtDate(b.date),
+const isToday = d => fmtDate(d) === new Date().toLocaleDateString('en-CA');
+const withToday = (row, d) => { row.today = isToday(d); return row; };
+const cols = b => [esc(b.id), esc(b.passenger), phoneLink(b.phone), route(b), fmtDate(b.date) + (isToday(b.date) ? ' <b>(Today)</b>' : ''),
                    fmtTime(b.time), esc(b.distance), money(b.fare), esc(b.vehicle)];
 
 function render() {
@@ -162,13 +178,13 @@ function render() {
   if (current === 'Requests') {
     const list = bookings.filter(b => b.status === 'Pending').sort(byWhen);
     c.innerHTML = noVehicle + '<h2>New Booking Requests</h2>' +
-      table([...HEADS, 'Action'], list.map(b => [...cols(b), actions(b)]));
+      table([...HEADS, 'Action'], list.map(b => withToday([...cols(b), actions(b)], b.date)));
   }
 
   if (current === 'Confirmed') {
     const list = bookings.filter(b => b.status === 'Confirmed').sort(byWhen);
     c.innerHTML = noVehicle + '<h2>My Confirmed Trips</h2>' +
-      table([...HEADS, 'Action'], list.map(b => [...cols(b), actions(b)]));
+      table([...HEADS, 'Action'], list.map(b => withToday([...cols(b), actions(b)], b.date)));
   }
 
   if (current === 'Custom Rides') {
@@ -199,6 +215,20 @@ function render() {
         <div><b>Phone</b>${esc(profile.phone)}</div>
         <div><b>License No</b>${esc(profile.license_no)}</div>
         <div><b>Status</b>${esc(profile.status)}</div>
+        <div><b>Availability</b>
+          <button class="toggle ${profile.status === 'Inactive' ? 'off' : 'on'}" onclick="toggleOnline()">
+            ${profile.status === 'Inactive' ? 'Offline - tap to go online' : 'Online - tap to go offline'}</button></div>
+      </div>
+      <div class="box">
+        <b style="color:var(--green)">Update phone number</b><br>
+        <input id="newPhone" type="tel" placeholder="New phone number" value="${esc(profile.phone)}">
+        <button class="btn ok" onclick="savePhone()">Save phone</button>
+      </div>
+      <div class="box">
+        <b style="color:var(--green)">Change password</b><br>
+        <input id="oldPw" type="password" placeholder="Current password">
+        <input id="newPw" type="password" placeholder="New password (min 8)">
+        <button class="btn ok" onclick="savePassword()">Change password</button>
       </div>
       <h2>My Vehicle</h2>` + veh +
       '<h2 style="margin-top:20px">My Routes</h2>' +
@@ -221,6 +251,30 @@ async function rideStatus(id, status) {
   if (!confirm(msg)) return;
   try { await api(`/api/driver/ride-requests/${id}/status`, 'PUT', {status}); await load(); }
   catch (err) { alert(err.message); await load(); }
+}
+
+async function toggleOnline() {
+  const next = profile.status === 'Inactive' ? 'Available' : 'Inactive';
+  try { await api('/api/driver/availability', 'PUT', {status: next}); await load(); }
+  catch (err) { alert(err.message); }
+}
+
+async function savePhone() {
+  try {
+    await api('/api/driver/phone', 'PUT', {phone: document.getElementById('newPhone').value});
+    alert('Phone number updated.'); await load();
+  } catch (err) { alert(err.message); }
+}
+
+async function savePassword() {
+  try {
+    await api('/api/driver/password', 'PUT', {
+      old_password: document.getElementById('oldPw').value,
+      new_password: document.getElementById('newPw').value
+    });
+    alert('Password changed.');
+    document.getElementById('oldPw').value = ''; document.getElementById('newPw').value = '';
+  } catch (err) { alert(err.message); }
 }
 
 async function logout() {

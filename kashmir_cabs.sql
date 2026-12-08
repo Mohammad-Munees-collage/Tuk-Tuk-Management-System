@@ -46,6 +46,8 @@ CREATE TABLE drivers (
     status ENUM('Available','Assigned','Inactive')
     DEFAULT 'Available',
     user_id INT UNIQUE,          -- login account of this driver
+    approval_status ENUM('Pending','Approved','Rejected')
+    DEFAULT 'Approved',          -- new sign-ups are saved as Pending by server.py
 
     FOREIGN KEY (user_id)
     REFERENCES users(user_id)
@@ -181,6 +183,59 @@ CREATE TABLE trips (
 
     FOREIGN KEY (driver_id)
     REFERENCES drivers(driver_id)
+);
+
+
+-- =============================================
+-- 9. DRIVER ROUTES (routes the admin assigns to a driver)
+-- =============================================
+
+CREATE TABLE driver_routes (
+    driver_id INT NOT NULL,
+    route_id INT NOT NULL,
+
+    PRIMARY KEY (driver_id, route_id),
+
+    FOREIGN KEY (driver_id)
+    REFERENCES drivers(driver_id) ON DELETE CASCADE,
+
+    FOREIGN KEY (route_id)
+    REFERENCES routes(route_id) ON DELETE CASCADE
+);
+
+
+-- =============================================
+-- 10. RIDE REQUESTS (custom pickup / drop rides)
+-- =============================================
+
+CREATE TABLE ride_requests (
+    request_id INT PRIMARY KEY AUTO_INCREMENT,
+
+    user_id INT NOT NULL,
+
+    passenger_name VARCHAR(100) NOT NULL,
+    phone VARCHAR(15) NOT NULL,
+
+    pickup_place VARCHAR(150) NOT NULL,
+    drop_place VARCHAR(150) NOT NULL,
+
+    journey_date DATE NOT NULL,
+    journey_time TIME NOT NULL,
+
+    distance_km DECIMAL(8,2) NOT NULL,
+    total_fare DECIMAL(10,2) NOT NULL,
+
+    status ENUM('Pending','Assigned','Completed','Cancelled')
+    DEFAULT 'Pending',
+
+    driver_id INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id),
+
+    FOREIGN KEY (driver_id)
+    REFERENCES drivers(driver_id) ON DELETE SET NULL
 );
 
 
