@@ -5,95 +5,278 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin - Kashmir Cabs</title>
 <style>
-  :root { --green:#134031; --green2:#1f6b4f; --cream:#f5f1e8; --gold:#e0b861; --ink:#1d2a24; --line:#e6e0d2; }
+  :root {
+    --side:#0e2e24; --side2:#164536; --side-ink:#c9dbd2; --side-mute:#7fa092;
+    --bg:#f1f4f2; --surface:#ffffff; --surface2:#f7f9f8; --line:#e2e8e5;
+    --ink:#14221c; --mute:#66786f;
+    --green:#1d6b50; --green-soft:#e1f0e8;
+    --gold:#d9a441; --gold-soft:#fbf1d9;
+    --red:#b3392c; --red-soft:#fbe3df;
+    --blue:#2c5f8f; --blue-soft:#dfeaf5;
+    --amber:#9a5a12; --amber-soft:#fde9cf;
+    --shadow:0 1px 2px rgba(15,40,30,.06), 0 4px 14px rgba(15,40,30,.05);
+  }
+  :root[data-theme="dark"] {
+    --side:#0a1f18; --side2:#123528; --side-ink:#c3d6cc; --side-mute:#6f9283;
+    --bg:#0f1815; --surface:#16231e; --surface2:#1b2b25; --line:#27382f;
+    --ink:#e6efe9; --mute:#93a89d;
+    --green:#4fc08f; --green-soft:#1c3a2d;
+    --gold:#e3b155; --gold-soft:#3a3016;
+    --red:#ef8a7c; --red-soft:#43211c;
+    --blue:#7fb0e0; --blue-soft:#1d3047;
+    --amber:#f0b365; --amber-soft:#3b2a14;
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Arial, sans-serif; background: var(--cream); color: var(--ink); }
-  header { background: var(--green); color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-  header h1 { font-size: 22px; letter-spacing: .5px; }
-  header p { font-size: 12px; color: var(--gold); letter-spacing: 2px; margin-top: 3px; text-transform: uppercase; }
-  .logout { background: var(--gold); color: var(--green); border: 0; padding: 7px 16px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; margin-left: 10px; }
-  nav { display: flex; gap: 6px; padding: 12px 24px; background: #fff; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  nav button { padding: 8px 16px; border: 1px solid var(--green); background: #fff; color: var(--green); border-radius: 4px; cursor: pointer; font-size: 14px; }
-  nav button.active { background: var(--green); color: #fff; }
-  main { padding: 20px 24px; max-width: 1100px; margin: auto; }
-  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
-  .card { flex: 1; min-width: 160px; background: #fff; padding: 14px; border-radius: 6px; border-left: 4px solid var(--gold); }
-  .card b { display: block; font-size: 22px; color: var(--green); }
-  .card span { font-size: 13px; color: #555; }
-  h2 { margin-bottom: 12px; font-size: 18px; color: var(--green); }
-  .wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; overflow: hidden; }
-  th, td { padding: 10px 12px; text-align: left; font-size: 14px; border-bottom: 1px solid #eee; white-space: nowrap; }
-  th { background: #e8efe9; color: var(--green); text-transform: capitalize; }
-  .role { padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: bold; text-transform: capitalize; }
-  .role.admin { background: #f7e7bd; color: #7a5a10; }
-  .role.user { background: #d9ebe0; color: #1f6b4f; }
-  .role.driver { background: #dbe7f3; color: #2c5a85; }
-  .live { padding: 3px 11px; border-radius: 12px; font-size: 12px; font-weight: bold; background: #fde3c8; color: #9a4d0c; }
-  select { padding: 5px; border: 1px solid #bbb; border-radius: 4px; font-size: 13px; }
-  form { background: #fff; padding: 14px; border-radius: 6px; margin-bottom: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
-  form label { font-size: 12px; color: #555; display: block; margin-bottom: 3px; }
-  form input { padding: 7px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; width: 120px; }
-  form button { padding: 8px 16px; background: var(--green); color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
-  .error { background: #fadbd8; color: #a93226; padding: 14px; border-radius: 6px; font-size: 14px; line-height: 1.6; }
-  .note { font-size: 12px; color: #777; margin-top: 8px; }
-  .st { padding: 3px 11px; border-radius: 12px; font-size: 12px; font-weight: bold; }
-  .st-Pending { background: #fbefc9; color: #8a6a10; }
-  .st-Assigned { background: #fde3c8; color: #9a4d0c; }
-  .st-Completed { background: #dbe7f3; color: #2c5a85; }
-  .st-Cancelled { background: #fadbd8; color: #a93226; }
-  .chip { display: inline-block; background: #e8efe9; color: var(--green); border-radius: 10px; padding: 2px 9px; font-size: 12px; margin: 1px 3px 1px 0; }
-  .manage { background: #fff; border: 1px solid var(--green); border-left: 4px solid var(--gold); border-radius: 6px; padding: 14px; margin-bottom: 16px; }
-  .manage h3 { color: var(--green); font-size: 16px; margin-bottom: 10px; }
-  .manage label { display: block; font-size: 14px; padding: 4px 0; cursor: pointer; }
-  .manage .row { display: flex; gap: 8px; margin-top: 12px; }
-  .manage .row button { padding: 8px 16px; background: var(--green); color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
-  .manage .row button.grey { background: #ddd; color: #333; }
-  .small { padding: 5px 12px; font-size: 13px; background: var(--green); color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
-  .empty { background: #fff; padding: 18px; border-radius: 6px; color: #777; font-size: 14px; }
-  footer { text-align: center; font-size: 12px; color: #777; padding: 20px; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.45; }
+  button, input, select { font-family: inherit; font-size: 14px; color: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---------- layout ---------- */
+  .app { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
+  aside { background: linear-gradient(180deg, var(--side), var(--side2)); color: var(--side-ink); position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; overflow-y: auto; }
+  .brand { padding: 22px 20px 18px; display: flex; gap: 12px; align-items: center; }
+  .brand .mark { width: 38px; height: 38px; border-radius: 10px; background: var(--gold); color: #0e2e24; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+  .brand b { display: block; color: #fff; font-size: 16px; letter-spacing: .3px; }
+  .brand span { font-size: 12px; color: var(--side-mute); }
+  .group { padding: 14px 12px 4px; }
+  .group h4 { font-size: 12px; font-weight: 600; color: var(--side-mute); padding: 0 10px 6px; }
+  .navbtn { width: 100%; display: flex; align-items: center; gap: 11px; padding: 9px 10px; border: 0; background: transparent; color: var(--side-ink); border-radius: 8px; cursor: pointer; text-align: left; margin-bottom: 2px; }
+  .navbtn:hover { background: rgba(255,255,255,.07); }
+  .navbtn.active { background: rgba(255,255,255,.13); color: #fff; box-shadow: inset 3px 0 0 var(--gold); }
+  .navbtn svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .navbtn .badge { margin-left: auto; background: var(--gold); color: #0e2e24; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 7px; }
+  .side-foot { margin-top: auto; padding: 16px 20px; font-size: 12px; color: var(--side-mute); border-top: 1px solid rgba(255,255,255,.08); }
+
+  .main { min-width: 0; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 14px 28px; background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  .topbar h1 { font-size: 20px; font-weight: 700; }
+  .topbar .sub { color: var(--mute); font-size: 13px; }
+  .topbar .grow { flex: 1; min-width: 0; }
+  .menu { display: none; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+  .iconbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 11px; cursor: pointer; color: var(--ink); }
+  .iconbtn:hover { background: var(--surface2); }
+  .who { color: var(--mute); font-size: 13px; }
+  .logout { background: var(--ink); color: var(--surface); border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+  .logout:hover { opacity: .88; }
+  main { padding: 24px 28px 40px; max-width: 1280px; width: 100%; }
+
+  /* ---------- building blocks ---------- */
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 20px; }
+  .panel-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .panel-h h2 { font-size: 16px; font-weight: 700; }
+  .panel-h p { color: var(--mute); font-size: 13px; margin-top: 2px; }
+  .panel-b { padding: 20px; }
+  .grid2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+  .grid2 > .panel { margin-bottom: 0; }
+  .stack { display: grid; gap: 20px; margin-bottom: 20px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); }
+  .kpi small { color: var(--mute); font-size: 13px; }
+  .kpi b { display: block; font-size: 28px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--mute); font-size: 12.5px; }
+  .kpi.alert b { color: var(--amber); }
+  .kpi.alert { border-color: var(--gold); background: linear-gradient(0deg, var(--gold-soft), var(--surface) 75%); }
+
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .toolbar input, .toolbar select, .field input, .field select { padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .toolbar input[type=search] { min-width: 230px; }
+  .toolbar .spacer { flex: 1; }
+  .count { color: var(--mute); font-size: 13px; }
+
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--mute); background: var(--surface2); padding: 10px 16px; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--surface2); }
+  td small, .muted { color: var(--mute); font-size: 12.5px; }
+  td .two { display: block; line-height: 1.3; }
+  td select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); max-width: 190px; }
+  .route { font-weight: 600; }
+  .empty { padding: 34px 20px; text-align: center; color: var(--mute); }
+  .empty b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .p-Pending, .p-Inactive { background: var(--gold-soft); color: var(--amber); }
+  .p-Confirmed, .p-Approved, .p-Available { background: var(--green-soft); color: var(--green); }
+  .p-Assigned, .p-Ongoing, .p-Booked { background: var(--amber-soft); color: var(--amber); }
+  .p-Completed { background: var(--blue-soft); color: var(--blue); }
+  .p-Cancelled, .p-Rejected, .p-Maintenance { background: var(--red-soft); color: var(--red); }
+  .role-admin { background: var(--gold-soft); color: var(--amber); }
+  .role-user { background: var(--green-soft); color: var(--green); }
+  .role-driver { background: var(--blue-soft); color: var(--blue); }
+  .chip { display: inline-block; background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 2px 9px; font-size: 12px; margin: 1px 4px 1px 0; }
+
+  .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 13px; cursor: pointer; font-weight: 600; }
+  .btn:hover { background: var(--surface2); }
+  .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.danger { color: var(--red); border-color: var(--red-soft); background: var(--red-soft); }
+  .btn.sm { padding: 5px 10px; font-size: 13px; }
+  :root[data-theme="dark"] .btn.primary { color: #08140f; }
+
+  .formgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; align-items: end; }
+  .field label { display: block; font-size: 12.5px; color: var(--mute); margin-bottom: 5px; font-weight: 600; }
+  .field input, .field select { width: 100%; }
+  .formactions { margin-top: 16px; display: flex; gap: 10px; }
+
+  .pager { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-top: 1px solid var(--line); }
+  .pager .btns { display: flex; gap: 8px; }
+
+  /* attention queue */
+  .queue h3 { font-size: 13px; font-weight: 700; padding: 12px 20px 6px; color: var(--mute); }
+  .qitem { display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .qitem .what { flex: 1; min-width: 220px; }
+  .qitem .what b { font-weight: 600; }
+  .qitem .acts { display: flex; gap: 8px; align-items: center; }
+  .qitem select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); max-width: 200px; }
+
+  /* charts */
+  .bars { width: 100%; height: auto; display: block; }
+  .bars text { fill: var(--mute); font-size: 11px; }
+  .bars .val { fill: var(--ink); font-weight: 600; }
+  .bars .bar { fill: var(--green); }
+  .bars .bar.today { fill: var(--gold); }
+  .bars .grid { stroke: var(--line); stroke-width: 1; }
+  .stackbar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--surface2); margin: 6px 0 16px; }
+  .stackbar i { display: block; height: 100%; }
+  .legend { display: grid; gap: 8px; }
+  .legend div { display: flex; align-items: center; gap: 10px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .legend span { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .c-Pending { background: var(--gold); } .c-Confirmed { background: var(--green); }
+  .c-Completed { background: var(--blue); } .c-Cancelled { background: var(--red); } .c-Ongoing { background: var(--amber); }
+  .ranklist { list-style: none; }
+  .ranklist li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .ranklist li:first-child { border-top: 0; }
+  .ranklist .rk { width: 26px; height: 26px; border-radius: 50%; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-weight: 700; font-size: 12.5px; flex: none; }
+  .ranklist .nm { flex: 1; min-width: 0; }
+  .ranklist .nm small { display: block; }
+  .ranklist .amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .error { background: var(--red-soft); color: var(--red); padding: 16px 18px; border-radius: 10px; line-height: 1.6; margin-bottom: 20px; }
+  .note { font-size: 12.5px; color: var(--mute); margin-top: 10px; }
+
+  /* toasts */
+  #toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 10px; z-index: 50; }
+  .toast { background: var(--ink); color: var(--surface); padding: 11px 16px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.25); max-width: 340px; font-weight: 500; }
+  .toast.error { background: var(--red); color: #fff; }
+
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    aside { position: fixed; left: -280px; width: 270px; z-index: 20; transition: left .2s; }
+    aside.open { left: 0; }
+    .menu { display: block; }
+    main { padding: 18px 16px 40px; }
+    .topbar { padding: 12px 16px; }
+    .who { display: none; }
+  }
+  @media (max-width: 520px) { .kpis { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { aside { transition: none; } }
 </style>
 </head>
 <body>
 
-<header>
-  <div>
-    <h1>Kashmir Cabs &mdash; Admin</h1>
-    <p>Your journey, our responsibility</p>
+<div class="app">
+  <aside id="side">
+    <div class="brand">
+      <div class="mark">K</div>
+      <div><b>Kashmir Cabs</b><span>Admin console</span></div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot">Your journey, our responsibility</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="menu" onclick="toggleMenu()" aria-label="Open menu">Menu</button>
+      <div class="grow">
+        <h1 id="title">Overview</h1>
+        <div class="sub" id="subtitle"></div>
+      </div>
+      <button class="iconbtn" onclick="load()" title="Reload data">Refresh</button>
+      <button class="iconbtn" onclick="toggleTheme()" id="themeBtn" title="Switch light / dark">Dark</button>
+      <span class="who" id="who"></span>
+      <button class="logout" onclick="logout()">Logout</button>
+    </div>
+    <main id="content"></main>
   </div>
-  <div><span id="who"></span><button class="logout" onclick="logout()">Logout</button></div>
-</header>
+</div>
 
-<nav id="nav"></nav>
-
-<main>
-  <div class="cards" id="cards"></div>
-  <div id="content"></div>
-</main>
-
-<footer>Kashmir Cabs &bull; Admin panel</footer>
+<div id="toasts"></div>
 
 <script>
 // ---------- Data (loaded from MySQL through server.py) ----------
 let locations = [], vehicles = [], bookings = [], drivers = null, driverError = '';
 let users = null, userError = '';
-let allRoutes = [], manageId = null;
+let allRoutes = null, manageId = null;
 let rides = null, rideError = '';
 let rates = {base_fare: 0, per_km: 0, routes: []};
-const approvedDrivers = () => (drivers || []).filter(d => d.approval_status === 'Approved');
-const pendingDrivers = () => (drivers || []).filter(d => d.approval_status === 'Pending');
 
 const BOOKING_STATUS = ['Pending', 'Confirmed', 'Cancelled', 'Completed'];
 const VEHICLE_STATUS = ['Available', 'Booked', 'Maintenance'];
+const PAGE = 12;
 
 // ---------- Helpers ----------
+const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => Number(v) || 0;
 const money = v => '&#8377;' + num(v).toLocaleString('en-IN', {maximumFractionDigits: 2});
 const locName = v => { const l = locations.find(x => String(x.id) === String(v)); return esc(l ? l.name : v); };
-const fmtDate = v => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? esc(v) : d.toISOString().slice(0, 10); };
+const day = v => String(v ?? '').slice(0, 10);
+const fmtTime = v => esc(String(v ?? '').replace(/:\d\d$/, ''));
+const todayStr = () => new Date().toLocaleDateString('en-CA');
 const options = (list, cur) => list.map(o => `<option ${o === cur ? 'selected' : ''}>${o}</option>`).join('');
+const pill = s => `<span class="pill p-${esc(s)}">${esc(s)}</span>`;
+const has = (q, ...fields) => !q || fields.some(f => String(f ?? '').toLowerCase().includes(q.toLowerCase()));
+const approvedDrivers = () => (drivers || []).filter(d => d.approval_status === 'Approved');
+const pendingDrivers = () => (drivers || []).filter(d => d.approval_status === 'Pending');
+const earnedStatus = b => b.status === 'Confirmed' || b.status === 'Completed';
 
+const ICONS = {
+  Overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  Bookings: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  'Ride Requests': '<path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
+  Vehicles: '<path d="M3 15l2-6h14l2 6v4h-3v-2H6v2H3z"/><circle cx="7.5" cy="14.5" r="1"/><circle cx="16.5" cy="14.5" r="1"/>',
+  Drivers: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  Users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2.5.6 3.5 2.4 3.5 5"/>',
+  Locations: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  Rates: '<path d="M6 4h12M6 9h12M9 4c6 0 6 9 0 9H6l8 7"/>'
+};
+const GROUPS = [
+  ['Operations', ['Overview', 'Bookings', 'Ride Requests']],
+  ['Fleet', ['Vehicles', 'Drivers']],
+  ['Manage', ['Users', 'Locations', 'Rates']]
+];
+const LABEL = {Locations: 'Locations & routes'};
+const SUBTITLE = {
+  Overview: 'What needs you now, and how the business is doing',
+  Bookings: 'Every booking made from the user app',
+  'Ride Requests': 'Custom pickup and drop rides waiting for a driver',
+  Vehicles: 'Your fleet, its rates and its driver',
+  Drivers: 'Applications, vehicles, routes and earnings',
+  Users: 'All accounts on the platform',
+  Locations: 'Places you serve and the fixed routes between them',
+  Rates: 'Default fare used for custom rides'
+};
+
+// ---------- UI state ----------
+let current = (location.hash || '').replace('#', '').replace(/_/g, ' ') || 'Overview';
+const F = {
+  bookings: {q: '', status: '', from: '', to: '', page: 1},
+  rides: {q: '', status: '', page: 1},
+  vehicles: {q: '', status: ''},
+  drivers: {q: ''},
+  users: {q: '', role: ''}
+};
+const formOpen = {vehicle: false, location: false, route: false};
+
+// ---------- API ----------
 async function api(url, method = 'GET', body) {
   const res = await fetch(url, {
     method,
@@ -107,68 +290,337 @@ async function api(url, method = 'GET', body) {
   return data;
 }
 
-async function load() {
+function toast(msg, type) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (type === 'error' ? ' error' : '');
+  t.textContent = msg;
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), type === 'error' ? 6000 : 3200);
+}
+
+// run an action, tell the admin what happened, reload data
+async function act(fn, okMsg) {
+  try { await fn(); if (okMsg) toast(okMsg); }
+  catch (err) { toast(err.message, 'error'); }
+  await load(true);
+}
+
+async function load(silent) {
   try {
     const [me, loc, veh, book, rt] = await Promise.all([
       api('/api/me'), api('/api/locations'), api('/api/vehicles'), api('/api/bookings'), api('/api/rates')
     ]);
     locations = loc || []; vehicles = veh || []; bookings = book || []; rates = rt || rates;
-    document.getElementById('who').textContent = 'Logged in: ' + me.name;
+    $('who').textContent = me.name;
 
-    // drivers only come from /api/data - keep the rest of the page working if it fails
     try {
       const d = await api('/api/data');
       drivers = d.drivers || [];
       allRoutes = await api('/api/admin/routes');
       driverError = '';
-    } catch (e) {
-      drivers = null;
-      driverError = e.message;
-    }
+    } catch (e) { drivers = null; driverError = e.message; }
 
-    // all user accounts (needs the /api/users route in server.py)
-    try {
-      users = await api('/api/users');
-      userError = '';
-    } catch (e) {
-      users = null;
-      userError = e.message;
-    }
+    try { users = await api('/api/users'); userError = ''; }
+    catch (e) { users = null; userError = e.message; }
+
     try { rides = await api('/api/ride-requests'); rideError = ''; }
     catch (e) { rides = null; rideError = e.message; }
+
     render();
   } catch (err) {
-    document.getElementById('content').innerHTML =
+    if (silent) return;
+    $('content').innerHTML =
       `<div class="error"><b>Could not load data from MySQL.</b><br>${esc(err.message)}<br><br>
        Check that server.py is running, the database is loaded, and the password in server.py is correct.</div>`;
   }
 }
 
-// ---------- Tabs ----------
-const tabs = ['Bookings', 'Ride Requests', 'Vehicles', 'Drivers', 'Users', 'Locations', 'Rates'];
-let current = 'Bookings';
+// ---------- Navigation ----------
+const tabs = GROUPS.flatMap(g => g[1]);
+if (!tabs.includes(current)) current = 'Overview';
+
+function badgeFor(t) {
+  let n = 0;
+  if (t === 'Bookings') n = bookings.filter(b => b.status === 'Pending').length;
+  if (t === 'Ride Requests') n = rides ? rides.filter(r => r.status === 'Pending').length : 0;
+  if (t === 'Drivers') n = pendingDrivers().length;
+  return n ? `<span class="badge">${n}</span>` : '';
+}
 
 function renderNav() {
-  const np = pendingDrivers().length;
-  document.getElementById('nav').innerHTML = tabs.map(t =>
-    `<button class="${t === current ? 'active' : ''}" onclick="current='${t}';render()">${t}${t === 'Drivers' && np ? ` (${np} new)` : ''}</button>`).join('');
+  $('nav').innerHTML = GROUPS.map(([g, items]) => `
+    <div class="group"><h4>${g}</h4>${items.map(t => `
+      <button class="navbtn ${t === current ? 'active' : ''}" onclick="go('${t}')">
+        <svg viewBox="0 0 24 24">${ICONS[t]}</svg>${LABEL[t] || t}${badgeFor(t)}
+      </button>`).join('')}
+    </div>`).join('');
+  $('title').textContent = LABEL[current] || current;
+  $('subtitle').textContent = SUBTITLE[current] || '';
 }
 
-function renderCards() {
-  const pending = bookings.filter(b => b.status === 'Pending').length;
-  const revenue = bookings.filter(b => b.status === 'Confirmed' || b.status === 'Completed')
-                          .reduce((s, b) => s + num(b.fare), 0);
+function go(t) {
+  current = t;
+  location.hash = t.replace(/ /g, '_');
+  $('side').classList.remove('open');
+  render();
+  window.scrollTo(0, 0);
+}
+function toggleMenu() { $('side').classList.toggle('open'); }
+
+function toggleTheme() {
+  const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  $('themeBtn').textContent = dark ? 'Light' : 'Dark';
+  try { localStorage.setItem('kc-theme', dark ? 'dark' : 'light'); } catch (e) {}
+}
+try {
+  if (localStorage.getItem('kc-theme') === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    $('themeBtn').textContent = 'Light';
+  }
+} catch (e) {}
+
+// ---------- Shared render pieces ----------
+function table(heads, rows, emptyTitle, emptyText) {
+  if (!rows.length) return `<div class="empty"><b>${emptyTitle || 'Nothing here yet'}</b>${emptyText || ''}</div>`;
+  return `<div class="tablewrap"><table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + `</tbody></table></div>`;
+}
+
+function pager(total, st, fn) {
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  if (st.page > pages) st.page = pages;
+  if (total <= PAGE) return `<div class="pager"><span class="count">${total} ${total === 1 ? 'result' : 'results'}</span></div>`;
+  const from = (st.page - 1) * PAGE + 1, to = Math.min(total, st.page * PAGE);
+  return `<div class="pager"><span class="count">Showing ${from}-${to} of ${total}</span>
+    <div class="btns">
+      <button class="btn sm" ${st.page <= 1 ? 'disabled' : ''} onclick="${fn}(-1)">Previous</button>
+      <button class="btn sm" ${st.page >= pages ? 'disabled' : ''} onclick="${fn}(1)">Next</button>
+    </div></div>`;
+}
+
+function errorBox(title, msg, hint) {
+  return `<div class="error"><b>${title}</b><br>${esc(msg)}<br><br>${hint}</div>`;
+}
+
+function driverStats(d) {
+  const done = bookings.filter(b => b.status === 'Completed' && b.driver === d.name);
+  const doneRides = (rides || []).filter(r => r.status === 'Completed' && String(r.driver_id) === String(d.driver_id));
+  return {
+    trips: done.length + doneRides.length,
+    earned: done.reduce((s, b) => s + num(b.fare), 0) + doneRides.reduce((s, r) => s + num(r.fare), 0)
+  };
+}
+
+// ---------- Overview ----------
+function revenueChart() {
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d.toLocaleDateString('en-CA')); }
+  const sums = days.map(dy => bookings.filter(b => earnedStatus(b) && day(b.date) === dy).reduce((s, b) => s + num(b.fare), 0));
+  const max = Math.max(...sums, 1);
+  const W = 560, H = 210, top = 26, bottom = 30, bw = 46, gap = (W - 7 * bw) / 8;
+  const plotH = H - top - bottom;
+  let svg = `<svg class="bars" viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenue per day for the last 7 days">`;
+  [0, .5, 1].forEach(f => { const y = top + plotH * (1 - f); svg += `<line class="grid" x1="0" x2="${W}" y1="${y}" y2="${y}"/>`; });
+  days.forEach((dy, i) => {
+    const h = Math.round(plotH * sums[i] / max);
+    const x = gap + i * (bw + gap), y = top + plotH - h;
+    const lab = new Date(dy + 'T00:00:00').toLocaleDateString('en-IN', {weekday: 'short', day: 'numeric'});
+    svg += `<rect class="bar ${dy === todayStr() ? 'today' : ''}" x="${x}" y="${y}" width="${bw}" height="${Math.max(h, 2)}" rx="5"/>`;
+    if (sums[i] > 0) svg += `<text class="val" x="${x + bw / 2}" y="${y - 6}" text-anchor="middle">&#8377;${Math.round(sums[i]).toLocaleString('en-IN')}</text>`;
+    svg += `<text x="${x + bw / 2}" y="${H - 9}" text-anchor="middle">${lab}</text>`;
+  });
+  return svg + '</svg>';
+}
+
+function statusBreakdown() {
+  const order = ['Pending', 'Confirmed', 'Completed', 'Cancelled', 'Ongoing'];
+  const counts = order.map(s => [s, bookings.filter(b => b.status === s).length]).filter(x => x[1] > 0);
+  const total = bookings.length;
+  if (!total) return '<div class="empty"><b>No bookings yet</b>They will be counted here as users book cabs.</div>';
+  return `<div class="stackbar">${counts.map(([s, n]) => `<i class="c-${s}" style="width:${n / total * 100}%" title="${s}: ${n}"></i>`).join('')}</div>
+    <div class="legend">${counts.map(([s, n]) => `<div><i class="c-${s}"></i>${s}<span>${n}</span></div>`).join('')}</div>`;
+}
+
+function topDrivers() {
+  if (drivers === null) return '<div class="empty">Driver data is not available.</div>';
+  const rank = approvedDrivers().map(d => ({d, ...driverStats(d)})).filter(x => x.trips > 0)
+    .sort((a, b) => b.earned - a.earned).slice(0, 5);
+  if (!rank.length) return '<div class="empty"><b>No completed trips yet</b>Top drivers appear once trips are marked completed.</div>';
+  return `<ul class="ranklist">${rank.map((x, i) => `<li><span class="rk">${i + 1}</span>
+    <div class="nm"><b>${esc(x.d.name)}</b><small class="muted">${x.trips} ${x.trips === 1 ? 'trip' : 'trips'}</small></div>
+    <span class="amt">${money(x.earned)}</span></li>`).join('')}</ul>`;
+}
+
+function attentionQueue() {
+  const pb = bookings.filter(b => b.status === 'Pending').slice(0, 6);
+  const pd = pendingDrivers();
+  const pr = rides ? rides.filter(r => r.status === 'Pending').slice(0, 6) : [];
+  const parts = [];
+
+  if (pd.length) parts.push(`<h3>Driver applications (${pd.length})</h3>` + pd.map(d => `
+    <div class="qitem"><div class="what"><b>${esc(d.name)}</b><br><small class="muted">${esc(d.phone)} &middot; Licence ${esc(d.license_no)}</small></div>
+    <div class="acts"><button class="btn sm primary" onclick="setApproval(${num(d.driver_id)}, 'Approved')">Approve</button>
+    <button class="btn sm danger" onclick="setApproval(${num(d.driver_id)}, 'Rejected')">Reject</button></div></div>`).join(''));
+
+  if (pb.length) parts.push(`<h3>Bookings to confirm (${bookings.filter(b => b.status === 'Pending').length})</h3>` + pb.map(b => `
+    <div class="qitem"><div class="what"><b>#${num(b.id)} ${esc(b.passenger)}</b> &middot; <span class="route">${locName(b.pickup)} &rarr; ${locName(b.drop)}</span><br>
+    <small class="muted">${esc(day(b.date))} at ${fmtTime(b.time)} &middot; ${esc(b.vehicle)} &middot; ${money(b.fare)}</small></div>
+    <div class="acts"><button class="btn sm primary" onclick="setBooking(${num(b.id)}, 'Confirmed')">Confirm</button>
+    <button class="btn sm danger" onclick="setBooking(${num(b.id)}, 'Cancelled')">Decline</button></div></div>`).join(''));
+
+  if (pr.length) parts.push(`<h3>Rides needing a driver (${rides.filter(r => r.status === 'Pending').length})</h3>` + pr.map(r => `
+    <div class="qitem"><div class="what"><b>#${num(r.id)} ${esc(r.passenger)}</b> &middot; <span class="route">${esc(r.pickup)} &rarr; ${esc(r.drop)}</span><br>
+    <small class="muted">${esc(day(r.date))} at ${fmtTime(r.time)} &middot; ${esc(r.distance)} km &middot; ${money(r.fare)}</small></div>
+    <div class="acts"><select onchange="if(this.value) assignRide(${num(r.id)}, this.value)">
+      <option value="">Assign driver...</option>${approvedDrivers().map(d => `<option value="${num(d.driver_id)}">${esc(d.name)}</option>`).join('')}</select></div></div>`).join(''));
+
+  return parts.length ? parts.join('')
+    : '<div class="empty"><b>Nothing is waiting on you</b>New bookings, ride requests and driver applications show up here.</div>';
+}
+
+function viewOverview() {
+  const month = todayStr().slice(0, 7);
+  const revenueMonth = bookings.filter(b => earnedStatus(b) && day(b.date).startsWith(month)).reduce((s, b) => s + num(b.fare), 0);
+  const tripsToday = bookings.filter(b => (b.status === 'Pending' || b.status === 'Confirmed') && day(b.date) === todayStr()).length +
+    (rides ? rides.filter(r => r.status === 'Assigned' && day(r.date) === todayStr()).length : 0);
+  const waiting = bookings.filter(b => b.status === 'Pending').length + pendingDrivers().length +
+    (rides ? rides.filter(r => r.status === 'Pending').length : 0);
   const free = vehicles.filter(v => v.status === 'Available').length;
-  document.getElementById('cards').innerHTML = `
-    <div class="card"><b>${bookings.length}</b><span>Total bookings</span></div>
-    <div class="card"><b>${pending}</b><span>Pending bookings</span></div>
-    <div class="card"><b>${rides ? rides.filter(r => r.status === 'Pending').length : '-'}</b><span>Ride requests to assign</span></div>
-    <div class="card"><b>${drivers ? pendingDrivers().length : '-'}</b><span>Driver applications</span></div>
-    <div class="card"><b>${free} / ${vehicles.length}</b><span>Vehicles available</span></div>
-    <div class="card"><b>${users ? users.length : '-'}</b><span>Registered accounts</span></div>
-    <div class="card"><b>${money(revenue)}</b><span>Confirmed + completed fare</span></div>`;
+  const activeDrivers = approvedDrivers().filter(d => d.status !== 'Inactive').length;
+
+  return `
+  <div class="kpis">
+    <div class="kpi ${waiting ? 'alert' : ''}"><small>Waiting on you</small><b>${waiting}</b><span>bookings, rides and applications</span></div>
+    <div class="kpi"><small>Trips today</small><b>${tripsToday}</b><span>pending, confirmed or assigned</span></div>
+    <div class="kpi"><small>Revenue this month</small><b>${money(revenueMonth)}</b><span>confirmed and completed trips</span></div>
+    <div class="kpi"><small>Fleet available</small><b>${free} / ${vehicles.length}</b><span>${drivers ? activeDrivers + ' drivers online' : 'vehicles ready to book'}</span></div>
+  </div>
+
+  <div class="panel queue">
+    <div class="panel-h"><div><h2>Needs attention</h2><p>Act on these right here, no need to open each page.</p></div></div>
+    ${attentionQueue()}
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <div class="panel-h"><div><h2>Revenue, last 7 days</h2><p>By journey date. Today is highlighted.</p></div></div>
+      <div class="panel-b">${revenueChart()}</div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><div><h2>Bookings by status</h2><p>${bookings.length} in total</p></div></div>
+      <div class="panel-b">${statusBreakdown()}</div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:20px">
+    <div class="panel-h"><div><h2>Top drivers</h2><p>Ranked by completed trip earnings</p></div></div>
+    <div class="panel-b">${topDrivers()}</div>
+  </div>`;
 }
 
+// ---------- Bookings ----------
+function filteredBookings() {
+  const f = F.bookings;
+  return bookings.filter(b =>
+    (!f.status || b.status === f.status) &&
+    (!f.from || day(b.date) >= f.from) && (!f.to || day(b.date) <= f.to) &&
+    has(f.q, b.id, b.passenger, b.phone, b.vehicle, b.driver, b.username));
+}
+
+function bookingsTable() {
+  const list = filteredBookings();
+  const f = F.bookings;
+  const page = list.slice((f.page - 1) * PAGE, f.page * PAGE);
+  $('tbl').innerHTML = table(
+    ['ID', 'Passenger', 'Trip', 'When', 'Vehicle and driver', 'Fare', 'Status'],
+    page.map(b => [
+      '#' + num(b.id),
+      `<span class="two"><b>${esc(b.passenger)}</b><small>${esc(b.phone)}</small></span>`,
+      `<span class="two"><span class="route">${locName(b.pickup)} &rarr; ${locName(b.drop)}</span><small>${esc(b.distance)} km</small></span>`,
+      `<span class="two">${esc(day(b.date))}<small>${fmtTime(b.time)}</small></span>`,
+      `<span class="two">${esc(b.vehicle)}<small>${esc(b.driver || 'No driver')}</small></span>`,
+      `<b class="num">${money(b.fare)}</b>`,
+      b.status === 'Ongoing'
+        ? pill('Ongoing')
+        : `<select onchange="setBooking(${num(b.id)}, this.value)">${options(BOOKING_STATUS, b.status)}</select>`
+    ]),
+    bookings.length ? 'No bookings match these filters' : 'No bookings yet',
+    bookings.length ? 'Try clearing the search or the dates.' : 'Bookings appear here when users book a cab.') +
+    pager(list.length, f, 'bkPage');
+}
+function bkPage(d) { F.bookings.page += d; bookingsTable(); }
+function bkFilter() {
+  const f = F.bookings;
+  f.q = $('bq').value; f.status = $('bs').value; f.from = $('bf').value; f.to = $('bt').value; f.page = 1;
+  bookingsTable();
+}
+function bkClear() { F.bookings = {q: '', status: '', from: '', to: '', page: 1}; viewBookings(); }
+
+function viewBookings() {
+  const f = F.bookings;
+  $('content').innerHTML = `<div class="panel">
+    <div class="toolbar">
+      <input id="bq" type="search" placeholder="Search name, phone, vehicle, ID" value="${esc(f.q)}" oninput="bkFilter()">
+      <select id="bs" onchange="bkFilter()"><option value="">All statuses</option>${['Pending', 'Confirmed', 'Ongoing', 'Completed', 'Cancelled'].map(s => `<option ${f.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <input id="bf" type="date" value="${esc(f.from)}" onchange="bkFilter()" title="From date">
+      <input id="bt" type="date" value="${esc(f.to)}" onchange="bkFilter()" title="To date">
+      <button class="btn" onclick="bkClear()">Clear filters</button>
+    </div>
+    <div id="tbl"></div></div>`;
+  bookingsTable();
+}
+
+// ---------- Ride requests ----------
+function filteredRides() {
+  const f = F.rides;
+  return rides.filter(r => (!f.status || r.status === f.status) &&
+    has(f.q, r.id, r.passenger, r.phone, r.pickup, r.drop, r.user, r.driver));
+}
+
+function ridesTable() {
+  const list = filteredRides();
+  const f = F.rides;
+  const page = list.slice((f.page - 1) * PAGE, f.page * PAGE);
+  $('tbl').innerHTML = table(
+    ['ID', 'Passenger', 'Trip', 'When', 'Fare', 'Driver', 'Status'],
+    page.map(r => {
+      const closed = r.status === 'Completed' || r.status === 'Cancelled';
+      const dopts = approvedDrivers().map(d =>
+        `<option value="${num(d.driver_id)}" ${String(d.driver_id) === String(r.driver_id) ? 'selected' : ''}>${esc(d.name)}${d.vehicles ? ' (' + esc(d.vehicles) + ')' : ''}</option>`).join('');
+      return ['#' + num(r.id),
+        `<span class="two"><b>${esc(r.passenger)}</b><small>${esc(r.phone)}</small></span>`,
+        `<span class="two"><span class="route">${esc(r.pickup)} &rarr; ${esc(r.drop)}</span><small>${esc(r.distance)} km</small></span>`,
+        `<span class="two">${esc(day(r.date))}<small>${fmtTime(r.time)}</small></span>`,
+        `<b class="num">${money(r.fare)}</b>`,
+        `<select ${closed ? 'disabled' : ''} onchange="assignRide(${num(r.id)}, this.value)"><option value="">Unassigned</option>${dopts}</select>`,
+        closed ? pill(r.status) : `<select onchange="setRideStatus(${num(r.id)}, this.value)">${options(['Pending', 'Assigned', 'Completed', 'Cancelled'], r.status)}</select>`];
+    }),
+    rides.length ? 'No rides match these filters' : 'No ride requests yet',
+    rides.length ? 'Try clearing the search.' : 'Custom rides requested by users appear here.') +
+    pager(list.length, f, 'rrPage');
+}
+function rrPage(d) { F.rides.page += d; ridesTable(); }
+function rrFilter() { F.rides.q = $('rq').value; F.rides.status = $('rs').value; F.rides.page = 1; ridesTable(); }
+
+function viewRides() {
+  if (rides === null) {
+    $('content').innerHTML = errorBox('Ride requests could not be loaded.', rideError, 'Make sure the ride_requests table exists in MySQL and server.py was restarted.');
+    return;
+  }
+  const f = F.rides;
+  $('content').innerHTML = `<div class="panel">
+    <div class="toolbar">
+      <input id="rq" type="search" placeholder="Search passenger, place, phone" value="${esc(f.q)}" oninput="rrFilter()">
+      <select id="rs" onchange="rrFilter()"><option value="">All statuses</option>${['Pending', 'Assigned', 'Completed', 'Cancelled'].map(s => `<option ${f.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <span class="spacer"></span>
+      <span class="count">${rides.filter(r => r.status === 'Pending').length} waiting for a driver</span>
+    </div>
+    <div id="tbl"></div></div>`;
+  ridesTable();
+}
+
+// ---------- Vehicles ----------
 function driverSelect(v) {
   if (drivers === null) return esc(v.driver || '-');
   const opts = approvedDrivers().map(d =>
@@ -176,181 +628,225 @@ function driverSelect(v) {
   return `<select onchange="setVehicleDriver(${num(v.id)}, this.value)"><option value="">Unassigned</option>${opts}</select>`;
 }
 
-function table(heads, rows) {
-  if (!rows.length) return '<div class="empty">Nothing to show yet.</div>';
-  return `<div class="wrap"><table><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr>` +
-    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + `</table></div>`;
+function vehiclesTable() {
+  const f = F.vehicles;
+  const list = vehicles.filter(v => (!f.status || v.status === f.status) && has(f.q, v.name, v.model, v.registration, v.driver));
+  $('tbl').innerHTML = table(
+    ['Vehicle', 'Registration', 'Seats', 'Rates', 'Driver', 'Status'],
+    list.map(v => [
+      `<span class="two"><b>${esc(v.name)}</b><small>${esc(v.model)}</small></span>`,
+      esc(v.registration || '-'),
+      `${esc(v.seats)} seats<small class="muted"> &middot; AC ${esc(v.ac)}</small>`,
+      `<span class="two">${money(v.base_fare)} base<small>${money(v.per_km)} per km</small></span>`,
+      driverSelect(v),
+      `<select onchange="setVehicle(${num(v.id)}, this.value)">${options(VEHICLE_STATUS, v.status)}</select>`
+    ]),
+    vehicles.length ? 'No vehicles match these filters' : 'No vehicles yet',
+    vehicles.length ? 'Try clearing the search.' : 'Use "Add vehicle" to register your first one.') +
+    `<div class="pager"><span class="count">${list.length} ${list.length === 1 ? 'vehicle' : 'vehicles'}</span></div>`;
 }
+function vhFilter() { F.vehicles.q = $('vq').value; F.vehicles.status = $('vs').value; vehiclesTable(); }
+
+function viewVehicles() {
+  const f = F.vehicles;
+  const form = formOpen.vehicle ? `<div class="panel"><div class="panel-h"><div><h2>Add a vehicle</h2><p>You can assign a driver after it is added.</p></div></div>
+    <form class="panel-b" onsubmit="addVehicle(event)">
+      <div class="formgrid">
+        <div class="field"><label>Vehicle name</label><input id="avName" maxlength="50" placeholder="Swift Dzire" required></div>
+        <div class="field"><label>Model</label><input id="avModel" maxlength="60" placeholder="Maruti Suzuki Dzire" required></div>
+        <div class="field"><label>Registration no (optional)</label><input id="avReg" maxlength="20" placeholder="JK01 AB 1234"></div>
+        <div class="field"><label>Seats</label><input id="avSeats" type="number" min="1" max="60" value="4" required></div>
+        <div class="field"><label>Air conditioning</label><select id="avAc"><option>Yes</option><option>No</option></select></div>
+        <div class="field"><label>Base fare (&#8377;)</label><input id="avBase" type="number" min="0" step="0.5" value="100" required></div>
+        <div class="field"><label>Charge per km (&#8377;)</label><input id="avKm" type="number" min="0.5" step="0.5" value="18" required></div>
+      </div>
+      <div class="formactions"><button class="btn primary">Add vehicle</button><button type="button" class="btn" onclick="formOpen.vehicle=false;render()">Cancel</button></div>
+    </form></div>` : '';
+  $('content').innerHTML = form + `<div class="panel">
+    <div class="toolbar">
+      <input id="vq" type="search" placeholder="Search name, model, registration, driver" value="${esc(f.q)}" oninput="vhFilter()">
+      <select id="vs" onchange="vhFilter()"><option value="">All statuses</option>${VEHICLE_STATUS.map(s => `<option ${f.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <span class="spacer"></span>
+      ${formOpen.vehicle ? '' : '<button class="btn primary" onclick="formOpen.vehicle=true;render()">Add vehicle</button>'}
+    </div>
+    <div id="tbl"></div></div>`;
+  vehiclesTable();
+}
+
+// ---------- Drivers ----------
+function driversTable() {
+  const q = F.drivers.q;
+  const others = drivers.filter(d => d.approval_status !== 'Pending' && has(q, d.name, d.phone, d.license_no, d.username));
+  $('tbl').innerHTML = table(
+    ['Driver', 'Contact', 'Vehicle', 'Routes', 'Trips', 'Earned', 'Status'],
+    others.map(d => {
+      if (d.approval_status === 'Rejected')
+        return [`<span class="two"><b>${esc(d.name)}</b><small>${esc(d.username || '-')}</small></span>`,
+          `<span class="two">${esc(d.phone)}<small>Licence ${esc(d.license_no)}</small></span>`,
+          '<span class="muted">-</span>', '<span class="muted">-</span>', '-', '-',
+          `${pill('Rejected')} <button class="btn sm" onclick="setApproval(${num(d.driver_id)}, 'Approved')">Approve instead</button>`];
+      const st = driverStats(d);
+      const vopts = vehicles.map(v => `<option value="${num(v.id)}" ${String(v.id) === String(d.vehicle_id) ? 'selected' : ''}>${esc(v.name)}${v.driver_id && String(v.driver_id) !== String(d.driver_id) ? ' (taken by ' + esc(v.driver) + ')' : ''}</option>`).join('');
+      return [`<span class="two"><b>${esc(d.name)}</b><small>${esc(d.username || '-')}</small></span>`,
+        `<span class="two">${esc(d.phone)}<small>Licence ${esc(d.license_no)}</small></span>`,
+        `<select onchange="assignVehicle(${num(d.driver_id)}, this.value)"><option value="">Not assigned</option>${vopts}</select>`,
+        ((d.route_ids || []).length ? d.routes.split(', ').map(r => `<span class="chip">${esc(r)}</span>`).join('') : '<span class="muted">None</span>') +
+          ` <button class="btn sm" onclick="manageId=${num(d.driver_id)};render()">Edit routes</button>`,
+        `<b class="num">${st.trips}</b>`, `<b class="num">${money(st.earned)}</b>`, pill(d.status === 'Inactive' ? 'Inactive' : 'Available')];
+    }),
+    'No drivers match', 'Try a different name or phone number.') +
+    `<div class="pager"><span class="count">${others.length} ${others.length === 1 ? 'driver' : 'drivers'}</span></div>`;
+}
+function drFilter() { F.drivers.q = $('dq').value; driversTable(); }
+
+function viewDrivers() {
+  if (drivers === null) {
+    $('content').innerHTML = errorBox('Drivers could not be loaded.', driverError, 'Check that server.py was restarted and the drivers table has the approval_status column.');
+    return;
+  }
+  const pend = pendingDrivers();
+  const apps = pend.length ? `<div class="panel"><div class="panel-h"><div><h2>New driver applications</h2><p>These drivers cannot log in until you approve them.</p></div></div>` +
+    table(['Name', 'Phone', 'Licence', 'Username', 'Decision'], pend.map(d => [
+      `<b>${esc(d.name)}</b>`, esc(d.phone), esc(d.license_no), esc(d.username || '-'),
+      `<button class="btn sm primary" onclick="setApproval(${num(d.driver_id)}, 'Approved')">Approve</button> <button class="btn sm danger" onclick="setApproval(${num(d.driver_id)}, 'Rejected')">Reject</button>`])) + `</div>` : '';
+  const md = drivers.find(x => String(x.driver_id) === String(manageId));
+  const panel = md ? `<div class="panel"><div class="panel-h"><div><h2>Routes for ${esc(md.name)}</h2><p>Tick the routes this driver covers.</p></div></div><div class="panel-b">` +
+    ((allRoutes || []).map(r => `<label style="display:block;padding:5px 0;cursor:pointer"><input type="checkbox" class="rt" value="${num(r.id)}" ${(md.route_ids || []).includes(r.id) ? 'checked' : ''}> ${esc(r.from)} &rarr; ${esc(r.to)} <span class="muted">(${esc(r.km)} km)</span></label>`).join('') || '<div class="muted">No routes exist yet. Add some under Locations &amp; routes.</div>') +
+    `<div class="formactions"><button class="btn primary" onclick="saveRoutes(${num(md.driver_id)})">Save routes</button><button class="btn" onclick="manageId=null;render()">Cancel</button></div></div></div>` : '';
+  $('content').innerHTML = apps + panel + `<div class="panel">
+    <div class="toolbar"><input id="dq" type="search" placeholder="Search name, phone, licence, username" value="${esc(F.drivers.q)}" oninput="drFilter()">
+    <span class="spacer"></span><span class="count">Trips and earnings count completed bookings and rides</span></div>
+    <div id="tbl"></div></div>`;
+  driversTable();
+}
+
+// ---------- Users ----------
+function usersTable() {
+  const f = F.users;
+  const list = users.filter(u => (!f.role || u.role === f.role) && has(f.q, u.username, u.name));
+  $('tbl').innerHTML = table(['ID', 'Username', 'Full name', 'Role', 'Bookings made'],
+    list.map(u => [esc(u.id), `<b>${esc(u.username)}</b>`, esc(u.name),
+      `<span class="pill role-${esc(u.role)}">${esc(u.role)}</span>`, `<span class="num">${esc(u.bookings)}</span>`]),
+    'No accounts match', 'Try a different name or role.') +
+    `<div class="pager"><span class="count">${list.length} of ${users.length} accounts</span></div>`;
+}
+function usFilter() { F.users.q = $('uq').value; F.users.role = $('ur').value; usersTable(); }
+
+function viewUsers() {
+  if (users === null) {
+    $('content').innerHTML = errorBox('User accounts could not be loaded.', userError, 'Make sure server.py is the latest version and was restarted.');
+    return;
+  }
+  const f = F.users;
+  $('content').innerHTML = `<div class="panel">
+    <div class="toolbar"><input id="uq" type="search" placeholder="Search username or name" value="${esc(f.q)}" oninput="usFilter()">
+    <select id="ur" onchange="usFilter()"><option value="">All roles</option>${['admin', 'driver', 'user'].map(r => `<option ${f.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+    <div id="tbl"></div></div>`;
+  usersTable();
+}
+
+// ---------- Locations and routes ----------
+function viewLocations() {
+  const locOpts = locations.map(l => `<option value="${num(l.id)}">${esc(l.name)}</option>`).join('');
+  const locForm = formOpen.location ? `<form class="panel-b" style="border-bottom:1px solid var(--line)" onsubmit="addLocation(event)">
+      <div class="formgrid"><div class="field"><label>Place name</label><input id="alName" maxlength="100" placeholder="Rajbagh" required></div>
+      <div class="field"><label>District</label><input id="alDist" maxlength="50" placeholder="Srinagar" required></div></div>
+      <div class="formactions"><button class="btn primary">Add location</button><button type="button" class="btn" onclick="formOpen.location=false;render()">Cancel</button></div></form>` : '';
+  const routeForm = formOpen.route ? `<form class="panel-b" style="border-bottom:1px solid var(--line)" onsubmit="addRoute(event)">
+      <div class="formgrid"><div class="field"><label>Pickup</label><select id="arFrom" required>${locOpts}</select></div>
+      <div class="field"><label>Drop</label><select id="arTo" required>${locOpts}</select></div>
+      <div class="field"><label>Distance (km)</label><input id="arKm" type="number" min="0.1" max="2000" step="0.1" required></div></div>
+      <div class="formactions"><button class="btn primary">Add route</button><button type="button" class="btn" onclick="formOpen.route=false;render()">Cancel</button></div></form>` : '';
+  $('content').innerHTML = `
+    <div class="panel"><div class="panel-h"><div><h2>Locations</h2><p>${locations.length} places users can pick from</p></div>
+      ${formOpen.location ? '' : '<button class="btn primary" onclick="formOpen.location=true;render()">Add location</button>'}</div>
+      ${locForm}${table(['ID', 'Name', 'District'], locations.map(l => [esc(l.id), `<b>${esc(l.name)}</b>`, esc(l.district)]), 'No locations yet', 'Add the places you serve.')}</div>
+    <div class="panel"><div class="panel-h"><div><h2>Fixed routes</h2><p>Routes have a set distance, so the fare cannot be changed by the user. They work in both directions.</p></div>
+      ${formOpen.route || locations.length < 2 ? '' : '<button class="btn primary" onclick="formOpen.route=true;render()">Add route</button>'}</div>
+      ${routeForm}${allRoutes === null ? '<div class="empty">Routes could not be loaded.</div>' :
+        table(['ID', 'Pickup', 'Drop', 'Distance'], allRoutes.map(r => [esc(r.id), `<b>${esc(r.from)}</b>`, `<b>${esc(r.to)}</b>`, `<span class="num">${esc(r.km)} km</span>`]), 'No routes yet', 'Add a route between two locations.')}</div>`;
+}
+
+// ---------- Rates ----------
+function viewRates() {
+  $('content').innerHTML = `
+    <div class="panel"><div class="panel-h"><div><h2>Default fare rates</h2><p>Used for custom rides. Each vehicle also has its own rates on the Vehicles page.</p></div></div>
+      <form class="panel-b" onsubmit="saveRates(event)"><div class="formgrid">
+        <div class="field"><label>Base fare (&#8377;)</label><input id="rb" type="number" min="0" step="0.5" value="${num(rates.base_fare)}" required></div>
+        <div class="field"><label>Charge per km (&#8377;)</label><input id="rk" type="number" min="0.5" step="0.5" value="${num(rates.per_km)}" required></div>
+      </div><div class="formactions"><button class="btn primary">Save rates</button></div>
+      <p class="note">Fare = base fare + distance &times; charge per km.</p></form></div>
+    <div class="panel"><div class="panel-h"><div><h2>Fares on fixed routes</h2></div></div>` +
+    table(['Pickup', 'Drop', 'Distance', 'Fare'], (rates.routes || []).map(r => [esc(r.from), esc(r.to), `<span class="num">${esc(r.km)} km</span>`, `<b class="num">${money(r.fare)}</b>`]), 'No routes yet', '') + `</div>`;
+}
+
+// ---------- Render ----------
+const VIEWS = {Overview: viewOverview, Bookings: viewBookings, 'Ride Requests': viewRides, Vehicles: viewVehicles,
+  Drivers: viewDrivers, Users: viewUsers, Locations: viewLocations, Rates: viewRates};
 
 function render() {
-  renderNav(); renderCards();
-  const c = document.getElementById('content');
-
-  if (current === 'Bookings') {
-    c.innerHTML = '<h2>Bookings</h2>' + table(
-      ['ID','Passenger','Phone','Vehicle','Driver','Pickup','Drop','Date','Time','Km','Fare','Status'],
-      bookings.map(b => [
-        esc(b.id), esc(b.passenger), esc(b.phone), esc(b.vehicle), esc(b.driver || '-'), locName(b.pickup), locName(b.drop),
-        fmtDate(b.date), esc(b.time), esc(b.distance), money(b.fare),
-        b.status === 'Ongoing'
-          ? '<span class="live">Ongoing</span> <small>driver is on the journey</small>'
-          : `<select onchange="setBooking(${num(b.id)}, this.value)">${options(BOOKING_STATUS, b.status)}</select>`
-      ]));
-  }
-
-  if (current === 'Ride Requests') {
-    if (rides === null) {
-      c.innerHTML = `<h2>Ride Requests</h2><div class="error"><b>Ride requests could not be loaded.</b><br>${esc(rideError)}<br><br>Make sure you added the ride_requests table in MySQL and restarted server.py.</div>`;
-    } else {
-      const open = rides.filter(r => r.status === 'Pending').length;
-      c.innerHTML = '<h2>Ride Requests (custom pickup / drop)</h2>' +
-        `<p class="note" style="margin:-6px 0 10px">${rides.length} requests, ${open} waiting for a driver</p>` +
-        table(['ID','User','Passenger','Phone','Pickup','Drop','Date','Time','Km','Fare','Assign driver','Status'],
-          rides.map(r => {
-            const closed = r.status === 'Completed' || r.status === 'Cancelled';
-            const dopts = approvedDrivers().map(d =>
-              `<option value="${num(d.driver_id)}" ${String(d.driver_id) === String(r.driver_id) ? 'selected' : ''}>${esc(d.name)}${d.vehicles ? ' (' + esc(d.vehicles) + ')' : ''}</option>`).join('');
-            return [esc(r.id), esc(r.user), esc(r.passenger), esc(r.phone), esc(r.pickup), esc(r.drop),
-              fmtDate(r.date), esc(r.time), esc(r.distance), money(r.fare),
-              `<select ${closed ? 'disabled' : ''} onchange="assignRide(${num(r.id)}, this.value)"><option value="">Unassigned</option>${dopts}</select>`,
-              closed ? `<span class="st st-${esc(r.status)}">${esc(r.status)}</span>`
-                     : `<select onchange="setRideStatus(${num(r.id)}, this.value)">${options(['Pending','Assigned','Completed','Cancelled'], r.status)}</select>`];
-          }));
-    }
-  }
-
-  if (current === 'Vehicles') {
-    c.innerHTML = '<h2>Vehicles</h2>' + table(
-      ['ID','Name','Model','Reg No','Seats','AC','Base fare','Per km','Driver','Status'],
-      vehicles.map(v => [
-        esc(v.id), esc(v.name), esc(v.model), esc(v.registration), esc(v.seats), esc(v.ac),
-        money(v.base_fare), money(v.per_km), driverSelect(v),
-        `<select onchange="setVehicle(${num(v.id)}, this.value)">${options(VEHICLE_STATUS, v.status)}</select>`
-      ]));
-  }
-
-  if (current === 'Drivers') {
-    if (drivers === null) {
-      c.innerHTML = `<h2>Drivers</h2><div class="error"><b>Drivers could not be loaded.</b><br>${esc(driverError)}<br><br>
-        If this says <i>not JSON serializable</i>, server.py needs a small fix (see the instructions from Claude).</div>`;
-    } else if (!drivers.length) {
-      c.innerHTML = '<h2>Drivers</h2><div class="empty">No drivers in the database yet.</div>';
-    } else {
-      const md = drivers.find(x => String(x.driver_id) === String(manageId));
-      const pend = pendingDrivers();
-      const applications = pend.length
-        ? '<h2>New Driver Applications</h2>' +
-          '<p class="note" style="margin:-6px 0 10px">These drivers cannot log in until you approve them.</p>' +
-          table(['ID','Name','Phone','License No','Username','Action'],
-            pend.map(d => [esc(d.driver_id), esc(d.name), esc(d.phone), esc(d.license_no), esc(d.username || '-'),
-              `<button class="small" onclick="setApproval(${num(d.driver_id)}, 'Approved')">Approve</button> ` +
-              `<button class="small" style="background:#a93226" onclick="setApproval(${num(d.driver_id)}, 'Rejected')">Reject</button>`])) +
-          '<div style="height:20px"></div>'
-        : '';
-      const others = drivers.filter(d => d.approval_status !== 'Pending');
-      const panel = md ? `<div class="manage"><h3>Assign routes to ${esc(md.name)}</h3>` +
-        allRoutes.map(r => `<label><input type="checkbox" class="rt" value="${num(r.id)}" ${(md.route_ids || []).includes(r.id) ? 'checked' : ''}> ${esc(r.from)} &rarr; ${esc(r.to)} (${esc(r.km)} km)</label>`).join('') +
-        `<div class="row"><button onclick="saveRoutes(${num(md.driver_id)})">Save routes</button><button class="grey" onclick="manageId=null;render()">Cancel</button></div></div>` : '';
-      c.innerHTML = applications + '<h2>Drivers</h2>' + panel + table(['ID','Name','Phone','License No','Username','Assign vehicle','Routes','Status'],
-        others.map(d => d.approval_status === 'Rejected'
-          ? [esc(d.driver_id), esc(d.name), esc(d.phone), esc(d.license_no), esc(d.username || '-'),
-             '<span class="note">-</span>', '<span class="note">-</span>',
-             `<span class="st st-Cancelled">Rejected</span> <button class="small" onclick="setApproval(${num(d.driver_id)}, 'Approved')">Approve</button>`]
-          : [esc(d.driver_id), esc(d.name), esc(d.phone), esc(d.license_no), esc(d.username || '-'),
-          `<select onchange="assignVehicle(${num(d.driver_id)}, this.value)"><option value="">Not assigned</option>` +
-            vehicles.map(v => `<option value="${num(v.id)}" ${String(v.id) === String(d.vehicle_id) ? 'selected' : ''}>${esc(v.name)}${v.driver_id && String(v.driver_id) !== String(d.driver_id) ? ' (taken by ' + esc(v.driver) + ')' : ''}</option>`).join('') + `</select>`,
-          ((d.route_ids || []).length ? d.routes.split(', ').map(r => `<span class="chip">${esc(r)}</span>`).join('') : '<span class="note">None</span>') +
-            ` <button class="small" onclick="manageId=${num(d.driver_id)};render()">Assign routes</button>`,
-          esc(d.status)]));
-    }
-  }
-
-  if (current === 'Users') {
-    if (users === null) {
-      c.innerHTML = `<h2>Users</h2><div class="error"><b>User accounts could not be loaded.</b><br>${esc(userError)}<br><br>
-        Make sure you replaced server.py with the new version and restarted it (Ctrl+C, then python server.py).</div>`;
-    } else {
-      const admins = users.filter(u => u.role === 'admin').length;
-      const driverAccts = users.filter(u => u.role === 'driver').length;
-      c.innerHTML = `<h2>All User Accounts</h2>
-        <p class="note" style="margin:-6px 0 10px">${users.length} accounts: ${admins} admin, ${driverAccts} driver, ${users.length - admins - driverAccts} user</p>` +
-        table(['ID','Username','Full name','Role','Bookings made'],
-          users.map(u => [esc(u.id), esc(u.username), esc(u.name),
-            `<span class="role ${esc(u.role)}">${esc(u.role)}</span>`, esc(u.bookings)]));
-    }
-  }
-
-  if (current === 'Locations') {
-    c.innerHTML = '<h2>Locations</h2>' + table(['ID','Name','District'],
-      locations.map(l => [esc(l.id), esc(l.name), esc(l.district)]));
-  }
-
-  if (current === 'Rates') {
-    c.innerHTML = `<h2>Default Fare Rates</h2>
-      <form onsubmit="saveRates(event)">
-        <div><label>Base fare (&#8377;)</label><input id="rb" type="number" min="0" step="0.5" value="${num(rates.base_fare)}" required></div>
-        <div><label>Charge per km (&#8377;)</label><input id="rk" type="number" min="0.5" step="0.5" value="${num(rates.per_km)}" required></div>
-        <button>Update Rates</button>
-      </form>` +
-      table(['Pickup','Drop','Distance (km)','Fare'],
-        (rates.routes || []).map(r => [esc(r.from), esc(r.to), esc(r.km), money(r.fare)])) +
-      '<p class="note">Fare = base fare + distance &times; charge per km. Each vehicle also has its own rates (see the Vehicles tab).</p>';
-  }
+  renderNav();
+  const v = VIEWS[current]();
+  if (typeof v === 'string') $('content').innerHTML = v;
 }
+// Overview returns a string; the other views write into #content themselves.
 
 // ---------- Actions (each one changes the MySQL database) ----------
-async function setBooking(id, status) {
-  try { await api(`/api/bookings/${id}/status`, 'PUT', {status}); await load(); }
-  catch (err) { alert(err.message); await load(); }
-}
+const setBooking = (id, status) => {
+  if (status === 'Cancelled' && !confirm(`Cancel booking #${id}?`)) return load(true);
+  return act(() => api(`/api/bookings/${id}/status`, 'PUT', {status}), `Booking #${id} is now ${status}`);
+};
+const setVehicle = (id, status) => act(() => api(`/api/vehicles/${id}/status`, 'PUT', {status}), 'Vehicle status updated');
+const setVehicleDriver = (id, driver_id) => act(() => api(`/api/vehicles/${id}/driver`, 'PUT', {driver_id: driver_id || null}), 'Vehicle driver updated');
+const assignRide = (id, driver_id) => act(() => api(`/api/ride-requests/${id}/driver`, 'PUT', {driver_id: driver_id || null}), driver_id ? `Driver assigned to ride #${id}` : `Ride #${id} is unassigned`);
+const setRideStatus = (id, status) => act(() => api(`/api/ride-requests/${id}/status`, 'PUT', {status}), `Ride #${id} is now ${status}`);
+const assignVehicle = (driverId, vehicleId) => act(() => api(`/api/drivers/${driverId}/vehicle`, 'PUT', {vehicle_id: vehicleId || null}), 'Driver vehicle updated');
 
-async function setVehicle(id, status) {
-  try { await api(`/api/vehicles/${id}/status`, 'PUT', {status}); await load(); }
-  catch (err) { alert(err.message); await load(); }
-}
-
-async function setVehicleDriver(id, driver_id) {
-  try { await api(`/api/vehicles/${id}/driver`, 'PUT', {driver_id: driver_id || null}); await load(); }
-  catch (err) { alert(err.message); await load(); }
-}
-
-async function assignRide(id, driver_id) {
-  try { await api(`/api/ride-requests/${id}/driver`, 'PUT', {driver_id: driver_id || null}); await load(); }
-  catch (err) { alert(err.message); await load(); }
-}
-
-async function setRideStatus(id, status) {
-  try { await api(`/api/ride-requests/${id}/status`, 'PUT', {status}); await load(); }
-  catch (err) { alert(err.message); await load(); }
-}
-
-async function assignVehicle(driverId, vehicleId) {
-  try { await api(`/api/drivers/${driverId}/vehicle`, 'PUT', {vehicle_id: vehicleId || null}); await load(); }
-  catch (err) { alert(err.message); await load(); }
-}
-
-async function setApproval(driverId, status) {
+function setApproval(driverId, status) {
   const d = (drivers || []).find(x => x.driver_id === driverId);
   if (status === 'Rejected' && !confirm(`Reject ${d ? d.name : 'this driver'}? They will not be able to log in.`)) return;
-  try { await api(`/api/drivers/${driverId}/approval`, 'PUT', {status}); await load(); }
-  catch (err) { alert(err.message); await load(); }
+  return act(() => api(`/api/drivers/${driverId}/approval`, 'PUT', {status}), `${d ? d.name : 'Driver'} ${status === 'Approved' ? 'approved' : 'rejected'}`);
 }
 
 async function saveRoutes(driverId) {
   const ids = [...document.querySelectorAll('.rt:checked')].map(x => +x.value);
-  try { await api(`/api/drivers/${driverId}/routes`, 'PUT', {route_ids: ids}); manageId = null; await load(); }
-  catch (err) { alert(err.message); }
+  manageId = null;
+  await act(() => api(`/api/drivers/${driverId}/routes`, 'PUT', {route_ids: ids}), 'Routes saved');
 }
 
 async function saveRates(e) {
   e.preventDefault();
+  await act(() => api('/api/rates', 'PUT', {base_fare: +$('rb').value, per_km: +$('rk').value}), 'Rates saved');
+}
+
+async function addVehicle(e) {
+  e.preventDefault();
   try {
-    await api('/api/rates', 'PUT', {
-      base_fare: +document.getElementById('rb').value,
-      per_km: +document.getElementById('rk').value
+    await api('/api/vehicles', 'POST', {
+      name: $('avName').value, model: $('avModel').value, registration: $('avReg').value,
+      seats: $('avSeats').value, ac: $('avAc').value, base_fare: $('avBase').value, per_km: $('avKm').value
     });
-    await load();
-  } catch (err) { alert(err.message); }
+    formOpen.vehicle = false; toast('Vehicle added');
+  } catch (err) { toast(err.message, 'error'); return; }
+  await load(true);
+}
+
+async function addLocation(e) {
+  e.preventDefault();
+  try {
+    await api('/api/locations', 'POST', {name: $('alName').value, district: $('alDist').value});
+    formOpen.location = false; toast('Location added');
+  } catch (err) { toast(err.message, 'error'); return; }
+  await load(true);
+}
+
+async function addRoute(e) {
+  e.preventDefault();
+  try {
+    await api('/api/admin/routes', 'POST', {pickup_id: $('arFrom').value, drop_id: $('arTo').value, km: $('arKm').value});
+    formOpen.route = false; toast('Route added');
+  } catch (err) { toast(err.message, 'error'); return; }
+  await load(true);
 }
 
 async function logout() {
@@ -358,7 +854,14 @@ async function logout() {
   location.href = '/login';
 }
 
+// ---------- Start, and refresh quietly every 30 seconds ----------
 load();
+setInterval(() => {
+  const a = document.activeElement;
+  const typing = a && (a.tagName === 'INPUT' || a.tagName === 'SELECT');
+  if (document.hidden || typing || Object.values(formOpen).some(Boolean) || manageId !== null) return;
+  load(true);
+}, 30000);
 </script>
 </body>
 </html>

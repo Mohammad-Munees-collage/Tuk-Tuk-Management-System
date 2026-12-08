@@ -143,13 +143,19 @@ def login():
     # Drivers also need their driver profile id in the session
     if u["role"] == "driver":
         drv = run(
-            "SELECT driver_id FROM drivers WHERE user_id = %s",
+            "SELECT driver_id, approval_status FROM drivers WHERE user_id = %s",
             (u["user_id"],),
             fetch=True
         )
         if not drv:
             session.clear()
             return jsonify(error="No driver profile is linked to this account. Contact the admin."), 403
+        if drv[0]["approval_status"] == "Pending":
+            session.clear()
+            return jsonify(error="Your driver account is waiting for admin approval. Please try again later."), 403
+        if drv[0]["approval_status"] == "Rejected":
+            session.clear()
+            return jsonify(error="Your driver application was rejected. Please contact the admin."), 403
         session["driver_id"] = drv[0]["driver_id"]
 
     return jsonify(redirect=home_for(u["role"]))
@@ -246,8 +252,8 @@ def register_driver():
 
         cur.execute(
             """
-            INSERT INTO drivers (name, phone, license_no, user_id)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO drivers (name, phone, license_no, user_id, approval_status)
+            VALUES (%s, %s, %s, %s, 'Pending')
             """,
             (name, phone, license_no, new_user_id)
         )
@@ -259,7 +265,7 @@ def register_driver():
     finally:
         conn.close()
 
-    return jsonify(message="Driver account created! The admin will assign you a vehicle. Click 'Login Here' and sign in."), 201
+    return jsonify(message="Application sent! You can log in once the admin approves your account."), 201
 
 
 @app.route("/api/logout", methods=["POST"])
@@ -714,7 +720,7 @@ def get_data():
 
     drivers = run(
         """
-        SELECT d.driver_id, d.name, d.phone, d.license_no, d.status,
+        SELECT d.driver_id, d.name, d.phone, d.license_no, d.status, d.approval_status,
                (SELECT username FROM users u WHERE u.user_id = d.user_id) AS username,
                (SELECT GROUP_CONCAT(v.vehicle_name SEPARATOR ', ')
                   FROM vehicles v WHERE v.driver_id = d.driver_id) AS vehicles
@@ -770,6 +776,48 @@ def get_data():
     )
 
 
+# ---------- ADMIN: VEHICLE STATUS ----------
+@app.route("/api/vehicles/<int:vehicle_id>/status", methods=["PUT"])
+@guard("admin")
+def update_vehicle_status(vehicle_id):
+    d = request.get_json() or {}
+    status = d.get("status")
+
+    if status not in ["Available", "Booked", "Maintenance"]:
+        return jsonify(error="Invalid vehicle status."), 400
+
+    run(
+        "UPDATE vehicles SET status=%s WHERE vehicle_id=%s",
+        (status, vehicle_id)
+    )
+
+    return jsonify(ok=True)
+
+
+# ---------- ADMIN: ASSIGN A DRIVER TO A VEHICLE ----------
+@app.route("/api/vehicles/<int:vehicle_id>/driver", methods=["PUT"])
+@guard("admin")
+def update_vehicle_driver(vehicle_id):
+    d = request.get_json() or {}
+    driver_id = d.get("driver_id") or None
+
+    if driver_id is not None:
+        found = run(
+            "SELECT 1 FROM drivers WHERE driver_id=%s AND approval_status='Approved'",
+            (driver_id,),
+            fetch=True
+        )
+        if not found:
+            return jsonify(error="Driver not found or not approved yet."), 404
+
+    run(
+        "UPDATE vehicles SET driver_id=%s WHERE vehicle_id=%s",
+        (driver_id, vehicle_id)
+    )
+
+    return jsonify(ok=True)
+
+
 # ---------- ADMIN: LIST ALL ROUTES (with ids) ----------
 @app.route("/api/admin/routes")
 @guard("admin")
@@ -797,8 +845,8 @@ def assign_driver_vehicle(driver_id):
     d = request.get_json() or {}
     vehicle_id = d.get("vehicle_id") or None
 
-    if not run("SELECT 1 FROM drivers WHERE driver_id=%s", (driver_id,), fetch=True):
-        return jsonify(error="Driver not found."), 404
+    if not run("SELECT 1 FROM drivers WHERE driver_id=%s AND approval_status='Approved'", (driver_id,), fetch=True):
+        return jsonify(error="Driver not found or not approved yet."), 404
 
     if vehicle_id is not None:
         if not run("SELECT 1 FROM vehicles WHERE vehicle_id=%s", (vehicle_id,), fetch=True):
@@ -809,6 +857,68 @@ def assign_driver_vehicle(driver_id):
     if vehicle_id is not None:
         run("UPDATE vehicles SET driver_id=%s WHERE vehicle_id=%s", (driver_id, vehicle_id))
 
+    return jsonify(ok=True)
+
+
+# ---------- ADMIN: APPROVE / REJECT A DRIVER APPLICATION ----------
+@app.route("/api/drivers/<int:driver_id>/approval", methods=["PUT"])
+@guard("admin")
+def update_driver_approval(driver_id):
+    status = (request.get_json() or {}).get("status")
+    if status not in ("Approved", "Rejected"):
+        return jsonify(error="Invalid approval status."), 400
+
+    if not run("SELECT 1 FROM drivers WHERE driver_id=%s", (driver_id,), fetch=True):
+        return jsonify(error="Driver not found."), 404
+
+    run("UPDATE drivers SET approval_status=%s WHERE driver_id=%s", (status, driver_id))
+
+    # a rejected driver must not keep a vehicle
+    if status == "Rejected":
+        run("UPDATE vehicles SET driver_id=NULL WHERE driver_id=%s", (driver_id,))
+
+    return jsonify(ok=True)
+
+
+# ---------- DRIVER: GO ONLINE / OFFLINE ----------
+@app.route("/api/driver/availability", methods=["PUT"])
+@guard("driver")
+def driver_availability():
+    status = (request.get_json() or {}).get("status")
+    if status not in ("Available", "Inactive"):
+        return jsonify(error="Invalid status."), 400
+    run("UPDATE drivers SET status=%s WHERE driver_id=%s", (status, session["driver_id"]))
+    return jsonify(ok=True, status=status)
+
+
+# ---------- DRIVER: UPDATE OWN PHONE NUMBER ----------
+@app.route("/api/driver/phone", methods=["PUT"])
+@guard("driver")
+def driver_update_phone():
+    phone = re.sub(r"[\s-]", "", str((request.get_json() or {}).get("phone") or ""))
+    if not re.fullmatch(r"\d{10,15}", phone):
+        return jsonify(error="Enter a valid phone number (10 to 15 digits)."), 400
+    if run("SELECT 1 FROM drivers WHERE phone=%s AND driver_id<>%s",
+           (phone, session["driver_id"]), fetch=True):
+        return jsonify(error="This phone number is used by another driver."), 409
+    run("UPDATE drivers SET phone=%s WHERE driver_id=%s", (phone, session["driver_id"]))
+    return jsonify(ok=True)
+
+
+# ---------- DRIVER: CHANGE OWN PASSWORD ----------
+@app.route("/api/driver/password", methods=["PUT"])
+@guard("driver")
+def driver_change_password():
+    d = request.get_json() or {}
+    old, new = d.get("old_password") or "", d.get("new_password") or ""
+    if len(new) < 8:
+        return jsonify(error="New password must be at least 8 characters."), 400
+    ok = run("SELECT 1 FROM users WHERE user_id=%s AND password_hash=SHA2(%s,256)",
+             (session["user_id"], old), fetch=True)
+    if not ok:
+        return jsonify(error="Current password is wrong."), 400
+    run("UPDATE users SET password_hash=SHA2(%s,256) WHERE user_id=%s",
+        (new, session["user_id"]))
     return jsonify(ok=True)
 
 
@@ -952,8 +1062,8 @@ def assign_ride_driver(rid):
         return jsonify(error=f"A {rows[0]['status']} ride cannot be changed."), 400
 
     if driver_id is not None:
-        if not run("SELECT 1 FROM drivers WHERE driver_id=%s", (driver_id,), fetch=True):
-            return jsonify(error="Driver not found."), 404
+        if not run("SELECT 1 FROM drivers WHERE driver_id=%s AND approval_status='Approved'", (driver_id,), fetch=True):
+            return jsonify(error="Driver not found or not approved yet."), 404
 
     run("UPDATE ride_requests SET driver_id=%s, status=%s WHERE request_id=%s",
         (driver_id, "Assigned" if driver_id else "Pending", rid))
@@ -1000,6 +1110,100 @@ def driver_update_ride(rid):
     else:
         return jsonify(error="Invalid status."), 400
     return jsonify(ok=True)
+
+
+# ---------- ADMIN: ADD A VEHICLE ----------
+@app.route("/api/vehicles", methods=["POST"])
+@guard("admin")
+def add_vehicle():
+    d = request.get_json() or {}
+
+    name = (d.get("name") or "").strip()
+    model = (d.get("model") or "").strip()
+    reg = (d.get("registration") or "").strip().upper() or None
+    ac = d.get("ac") if d.get("ac") in ("Yes", "No") else "Yes"
+
+    try:
+        seats = int(d.get("seats"))
+        base = float(d.get("base_fare"))
+        per_km = float(d.get("per_km"))
+    except (TypeError, ValueError):
+        return jsonify(error="Seats, base fare and per km must be numbers."), 400
+
+    if not name or not model:
+        return jsonify(error="Vehicle name and model are required."), 400
+    if len(name) > 50 or len(model) > 60 or (reg and len(reg) > 20):
+        return jsonify(error="A value is too long."), 400
+    if seats < 1 or seats > 60 or base < 0 or per_km <= 0:
+        return jsonify(error="Check seats (1-60), base fare (0 or more) and per km (more than 0)."), 400
+
+    try:
+        vid = run(
+            """
+            INSERT INTO vehicles (vehicle_name, model, registration_no, seats, ac, base_fare, per_km)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """,
+            (name, model, reg, seats, ac, base, per_km)
+        )
+    except mysql.connector.errors.IntegrityError:
+        return jsonify(error="A vehicle with this registration number already exists."), 409
+
+    return jsonify(ok=True, id=vid), 201
+
+
+# ---------- ADMIN: ADD A LOCATION ----------
+@app.route("/api/locations", methods=["POST"])
+@guard("admin")
+def add_location():
+    d = request.get_json() or {}
+    name = (d.get("name") or "").strip()
+    district = (d.get("district") or "").strip()
+
+    if not name or not district:
+        return jsonify(error="Location name and district are required."), 400
+    if len(name) > 100 or len(district) > 50:
+        return jsonify(error="Name or district is too long."), 400
+
+    try:
+        lid = run("INSERT INTO locations (location_name, district) VALUES (%s, %s)", (name, district))
+    except mysql.connector.errors.IntegrityError:
+        return jsonify(error="This location already exists."), 409
+
+    return jsonify(ok=True, id=lid), 201
+
+
+# ---------- ADMIN: ADD A ROUTE ----------
+@app.route("/api/admin/routes", methods=["POST"])
+@guard("admin")
+def add_route():
+    d = request.get_json() or {}
+
+    try:
+        pickup = int(d.get("pickup_id"))
+        drop = int(d.get("drop_id"))
+        km = float(d.get("km"))
+    except (TypeError, ValueError):
+        return jsonify(error="Choose pickup, drop and enter the distance."), 400
+
+    if pickup == drop:
+        return jsonify(error="Pickup and drop cannot be the same."), 400
+    if km <= 0 or km > 2000:
+        return jsonify(error="Distance must be between 0 and 2000 km."), 400
+
+    if len(run("SELECT location_id FROM locations WHERE location_id IN (%s, %s)",
+               (pickup, drop), fetch=True)) != 2:
+        return jsonify(error="Location not found."), 404
+
+    # the user page treats a route as two-way, so block a reverse duplicate too
+    if run("""SELECT 1 FROM routes
+              WHERE (pickup_location=%s AND drop_location=%s)
+                 OR (pickup_location=%s AND drop_location=%s)""",
+           (pickup, drop, drop, pickup), fetch=True):
+        return jsonify(error="This route already exists."), 409
+
+    rid = run("INSERT INTO routes (pickup_location, drop_location, distance_km) VALUES (%s, %s, %s)",
+              (pickup, drop, km))
+    return jsonify(ok=True, id=rid), 201
 
 
 # ---------- ERROR HANDLING ----------
