@@ -684,7 +684,7 @@ function driversTable() {
         return [`<span class="two"><b>${esc(d.name)}</b><small>${esc(d.username || '-')}</small></span>`,
           `<span class="two">${esc(d.phone)}<small>Licence ${esc(d.license_no)}</small></span>`,
           '<span class="muted">-</span>', '<span class="muted">-</span>', '-', '-',
-          `${pill('Rejected')} <button class="btn sm" onclick="setApproval(${num(d.driver_id)}, 'Approved')">Approve instead</button>`];
+          `${pill('Rejected')} <button class="btn sm" onclick="setApproval(${num(d.driver_id)}, 'Approved')">Approve instead</button> <button class="btn sm danger" onclick="removeDriver(${num(d.driver_id)})">Remove</button>`];
       const st = driverStats(d);
       const vopts = vehicles.map(v => `<option value="${num(v.id)}" ${String(v.id) === String(d.vehicle_id) ? 'selected' : ''}>${esc(v.name)}${v.driver_id && String(v.driver_id) !== String(d.driver_id) ? ' (taken by ' + esc(v.driver) + ')' : ''}</option>`).join('');
       return [`<span class="two"><b>${esc(d.name)}</b><small>${esc(d.username || '-')}</small></span>`,
@@ -692,7 +692,8 @@ function driversTable() {
         `<select onchange="assignVehicle(${num(d.driver_id)}, this.value)"><option value="">Not assigned</option>${vopts}</select>`,
         ((d.route_ids || []).length ? d.routes.split(', ').map(r => `<span class="chip">${esc(r)}</span>`).join('') : '<span class="muted">None</span>') +
           ` <button class="btn sm" onclick="manageId=${num(d.driver_id)};render()">Edit routes</button>`,
-        `<b class="num">${st.trips}</b>`, `<b class="num">${money(st.earned)}</b>`, pill(d.status === 'Inactive' ? 'Inactive' : 'Available')];
+        `<b class="num">${st.trips}</b>`, `<b class="num">${money(st.earned)}</b>`,
+        pill(d.status === 'Inactive' ? 'Inactive' : 'Available') + ` <button class="btn sm danger" onclick="removeDriver(${num(d.driver_id)})">Remove</button>`];
     }),
     'No drivers match', 'Try a different name or phone number.') +
     `<div class="pager"><span class="count">${others.length} ${others.length === 1 ? 'driver' : 'drivers'}</span></div>`;
@@ -724,9 +725,12 @@ function viewDrivers() {
 function usersTable() {
   const f = F.users;
   const list = users.filter(u => (!f.role || u.role === f.role) && has(f.q, u.username, u.name));
-  $('tbl').innerHTML = table(['ID', 'Username', 'Full name', 'Role', 'Bookings made'],
+  $('tbl').innerHTML = table(['ID', 'Username', 'Full name', 'Role', 'Bookings made', 'Action'],
     list.map(u => [esc(u.id), `<b>${esc(u.username)}</b>`, esc(u.name),
-      `<span class="pill role-${esc(u.role)}">${esc(u.role)}</span>`, `<span class="num">${esc(u.bookings)}</span>`]),
+      `<span class="pill role-${esc(u.role)}">${esc(u.role)}</span>`, `<span class="num">${esc(u.bookings)}</span>`,
+      u.role === 'user' ? `<button class="btn sm danger" onclick="removeUser(${num(u.id)})">Remove</button>`
+        : u.role === 'driver' ? '<span class="muted">Manage in Drivers</span>'
+        : '<span class="muted">Protected</span>']),
     'No accounts match', 'Try a different name or role.') +
     `<div class="pager"><span class="count">${list.length} of ${users.length} accounts</span></div>`;
 }
@@ -806,6 +810,21 @@ function setApproval(driverId, status) {
   const d = (drivers || []).find(x => x.driver_id === driverId);
   if (status === 'Rejected' && !confirm(`Reject ${d ? d.name : 'this driver'}? They will not be able to log in.`)) return;
   return act(() => api(`/api/drivers/${driverId}/approval`, 'PUT', {status}), `${d ? d.name : 'Driver'} ${status === 'Approved' ? 'approved' : 'rejected'}`);
+}
+
+function removeUser(userId) {
+  const u = (users || []).find(x => x.id === userId);
+  const name = u ? u.name : 'this user';
+  const n = u ? num(u.bookings) : 0;
+  if (!confirm(`Remove ${name}?\n\n- Their login account is deleted.\n- Their ${n} ${n === 1 ? 'booking' : 'bookings'} and custom rides are deleted too.\n\nThis cannot be undone.`)) return;
+  return act(() => api(`/api/users/${userId}`, 'DELETE'), `${name} removed`);
+}
+
+function removeDriver(driverId) {
+  const d = (drivers || []).find(x => x.driver_id === driverId);
+  const name = d ? d.name : 'this driver';
+  if (!confirm(`Remove ${name}?\n\n- Their login account is deleted.\n- Their vehicle becomes unassigned.\n- Rides assigned to them go back to Pending.\n- Past bookings are kept.\n\nThis cannot be undone.`)) return;
+  return act(() => api(`/api/drivers/${driverId}`, 'DELETE'), `${name} removed`);
 }
 
 async function saveRoutes(driverId) {

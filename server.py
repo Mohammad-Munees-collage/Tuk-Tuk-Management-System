@@ -880,6 +880,74 @@ def update_driver_approval(driver_id):
     return jsonify(ok=True)
 
 
+# ---------- ADMIN: REMOVE A DRIVER ----------
+@app.route("/api/drivers/<int:driver_id>", methods=["DELETE"])
+@guard("admin")
+def remove_driver(driver_id):
+    rows = run("SELECT user_id FROM drivers WHERE driver_id=%s", (driver_id,), fetch=True)
+    if not rows:
+        return jsonify(error="Driver not found."), 404
+    user_id = rows[0]["user_id"]
+
+    conn = mysql.connector.connect(**DB_CONFIG)
+    try:
+        cur = conn.cursor()
+        # his vehicle becomes unassigned
+        cur.execute("UPDATE vehicles SET driver_id=NULL WHERE driver_id=%s", (driver_id,))
+        # rides still waiting to be driven go back to the admin queue
+        cur.execute("UPDATE ride_requests SET status='Pending', driver_id=NULL "
+                    "WHERE driver_id=%s AND status='Assigned'", (driver_id,))
+        cur.execute("DELETE FROM driver_routes WHERE driver_id=%s", (driver_id,))
+        cur.execute("DELETE FROM drivers WHERE driver_id=%s", (driver_id,))
+        conn.commit()
+    except mysql.connector.errors.IntegrityError:
+        conn.rollback()
+        return jsonify(error="This driver has trip records and cannot be removed."), 409
+    finally:
+        conn.close()
+
+    # delete the login account too, so he can no longer sign in
+    if user_id:
+        try:
+            run("DELETE FROM users WHERE user_id=%s AND role='driver'", (user_id,))
+        except mysql.connector.errors.IntegrityError:
+            pass  # account is linked to other records; the driver profile is already gone
+
+    return jsonify(ok=True)
+
+
+# ---------- ADMIN: REMOVE A USER ACCOUNT ----------
+@app.route("/api/users/<int:user_id>", methods=["DELETE"])
+@guard("admin")
+def remove_user(user_id):
+    rows = run("SELECT role FROM users WHERE user_id=%s", (user_id,), fetch=True)
+    if not rows:
+        return jsonify(error="User not found."), 404
+    if user_id == session["user_id"]:
+        return jsonify(error="You cannot remove your own account."), 400
+    if rows[0]["role"] == "admin":
+        return jsonify(error="Admin accounts cannot be removed."), 400
+    if rows[0]["role"] == "driver":
+        return jsonify(error="Remove drivers from the Drivers tab."), 400
+
+    conn = mysql.connector.connect(**DB_CONFIG)
+    try:
+        cur = conn.cursor()
+        # the user's own bookings and custom rides go with the account
+        cur.execute("DELETE FROM trips WHERE booking_id IN (SELECT booking_id FROM bookings WHERE user_id=%s)", (user_id,))
+        cur.execute("DELETE FROM bookings WHERE user_id=%s", (user_id,))
+        cur.execute("DELETE FROM ride_requests WHERE user_id=%s", (user_id,))
+        cur.execute("DELETE FROM users WHERE user_id=%s AND role='user'", (user_id,))
+        conn.commit()
+    except mysql.connector.Error as e:
+        conn.rollback()
+        return jsonify(error="Could not remove this user: " + str(e)), 409
+    finally:
+        conn.close()
+
+    return jsonify(ok=True)
+
+
 # ---------- DRIVER: GO ONLINE / OFFLINE ----------
 @app.route("/api/driver/availability", methods=["PUT"])
 @guard("driver")
