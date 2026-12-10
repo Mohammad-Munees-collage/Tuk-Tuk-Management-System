@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Driver - Kashmir Cabs</title>
+<script>try{if(localStorage.getItem('kc-theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
 <style>
   :root { --green:#134031; --green2:#1f6b4f; --cream:#f5f1e8; --gold:#e0b861; --ink:#1d2a24; --line:#e6e0d2; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -48,6 +49,38 @@
   .box { background: #fff; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
   .box input { padding: 8px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; margin: 4px 6px 4px 0; }
   .today { background: #fff8e1; }
+  .boxh { color: var(--green); }
+  .btn.arr { background: #fbefc9; color: #8a6a10; }
+  .stars-line { color: #e0a420; letter-spacing: 2px; }
+
+  /* ---------- dark mode ---------- */
+  :root[data-theme="dark"] { --cream:#0f1815; --ink:#e0eae4; --line:#27382f; }
+  [data-theme="dark"] nav { background:#16231e; }
+  [data-theme="dark"] nav button { background:#16231e; color:#7fd6ad; border-color:#2f6b52; }
+  [data-theme="dark"] nav button.active { background:#1f6b4f; color:#fff; border-color:#1f6b4f; }
+  [data-theme="dark"] .card, [data-theme="dark"] table, [data-theme="dark"] .profile,
+  [data-theme="dark"] .empty, [data-theme="dark"] .box { background:#16231e; }
+  [data-theme="dark"] .card span { color:#93a89d; }
+  [data-theme="dark"] .card b, [data-theme="dark"] h2, [data-theme="dark"] .profile b, [data-theme="dark"] .boxh { color:#7fd6ad; }
+  [data-theme="dark"] th { background:#123528; color:#7fd6ad; }
+  [data-theme="dark"] td { border-bottom-color:#27382f; }
+  [data-theme="dark"] a { color:#7fd6ad; }
+  [data-theme="dark"] .empty { color:#93a89d; }
+  [data-theme="dark"] .box input { background:#1b2b25; border-color:#2c4036; color:#e0eae4; }
+  [data-theme="dark"] .today { background:#3a3016; }
+  [data-theme="dark"] .toggle.on { background:#1c3a2d; color:#6fd4a3; }
+  [data-theme="dark"] .toggle.off { background:#27382f; color:#93a89d; }
+  [data-theme="dark"] .warn { background:#3a3016; color:#e3b155; }
+  [data-theme="dark"] .error { background:#43211c; color:#ef8a7c; }
+  [data-theme="dark"] .status-Pending { background:#3a3016; color:#e3b155; }
+  [data-theme="dark"] .status-Confirmed { background:#1c3a2d; color:#6fd4a3; }
+  [data-theme="dark"] .status-Completed { background:#1d3047; color:#7fb0e0; }
+  [data-theme="dark"] .status-Assigned { background:#3b2a14; color:#f0b365; }
+  [data-theme="dark"] .status-Cancelled { background:#43211c; color:#ef8a7c; }
+  [data-theme="dark"] .btn.no { background:#43211c; color:#ef8a7c; }
+  [data-theme="dark"] .btn.done { background:#1d3047; color:#7fb0e0; }
+  [data-theme="dark"] .btn.arr { background:#3a3016; color:#e3b155; }
+  [data-theme="dark"] footer { color:#6f8579; }
   footer { text-align: center; font-size: 12px; color: #777; padding: 20px; }
 </style>
 </head>
@@ -58,7 +91,7 @@
     <h1>Kashmir Cabs &mdash; Driver</h1>
     <p>Your journey, our responsibility</p>
   </div>
-  <div><span id="who"></span><button class="logout" onclick="logout()">Logout</button></div>
+  <div><span id="who"></span><button class="logout" id="themeBtn" onclick="toggleTheme()">Dark mode</button><button class="logout" onclick="logout()">Logout</button></div>
 </header>
 
 <nav id="nav"></nav>
@@ -134,6 +167,7 @@ function renderCards() {
   document.getElementById('cards').innerHTML = `
     <div class="card"><b>${todayCount}</b><span>Trips today</span></div>
     <div class="card"><b>${money(month)}</b><span>Earned this month</span></div>
+    <div class="card"><b>${profile && profile.rating_count ? '&#9733; ' + profile.rating : '-'}</b><span>${profile && profile.rating_count ? 'Rating (' + profile.rating_count + (profile.rating_count === 1 ? ' review)' : ' reviews)') : 'Rating (no reviews yet)'}</span></div>
     <div class="card"><b>${pending}</b><span>New requests</span></div>
     <div class="card"><b>${rides.filter(r => r.status === 'Assigned').length}</b><span>Custom rides assigned</span></div>
     <div class="card"><b>${confirmed}</b><span>Confirmed trips</span></div>
@@ -156,7 +190,9 @@ function actions(b) {
     return `<button class="btn ok" onclick="setStatus(${num(b.id)}, 'Confirmed')">Confirm</button>` +
            `<button class="btn no" onclick="setStatus(${num(b.id)}, 'Cancelled')">Decline</button>`;
   if (b.status === 'Confirmed')
-    return `<button class="btn done" onclick="setStatus(${num(b.id)}, 'Completed')">Mark completed</button>` +
+    return (b.arrived ? `<span class="status status-Confirmed">Arrived</span> `
+                      : `<button class="btn arr" onclick="arrived('booking', ${num(b.id)})">I have arrived</button>`) +
+           `<button class="btn done" onclick="setStatus(${num(b.id)}, 'Completed')">Mark completed</button>` +
            `<button class="btn no" onclick="setStatus(${num(b.id)}, 'Cancelled')">Cancel</button>`;
   return badge(b.status);
 }
@@ -194,7 +230,9 @@ function render() {
         list.map(r => [esc(r.id), esc(r.passenger), phoneLink(r.phone), esc(r.pickup), esc(r.drop),
           fmtDate(r.date), fmtTime(r.time), esc(r.distance), money(r.fare),
           r.status === 'Assigned'
-            ? `<button class="btn done" onclick="rideStatus(${num(r.id)}, 'Completed')">Mark completed</button><button class="btn no" onclick="rideStatus(${num(r.id)}, 'Declined')">Decline</button>`
+            ? (r.arrived ? `<span class="status status-Confirmed">Arrived</span> `
+                         : `<button class="btn arr" onclick="arrived('ride', ${num(r.id)})">I have arrived</button>`) +
+              `<button class="btn done" onclick="rideStatus(${num(r.id)}, 'Completed')">Mark completed</button><button class="btn no" onclick="rideStatus(${num(r.id)}, 'Declined')">Decline</button>`
             : badge(r.status)]));
   }
 
@@ -215,17 +253,18 @@ function render() {
         <div><b>Phone</b>${esc(profile.phone)}</div>
         <div><b>License No</b>${esc(profile.license_no)}</div>
         <div><b>Status</b>${esc(profile.status)}</div>
+        <div><b>Rating</b>${profile.rating_count ? `<span class="stars-line">${'&#9733;'.repeat(Math.round(profile.rating))}${'&#9734;'.repeat(5 - Math.round(profile.rating))}</span> ${profile.rating} from ${profile.rating_count} ${profile.rating_count === 1 ? 'review' : 'reviews'}` : 'No reviews yet'}</div>
         <div><b>Availability</b>
           <button class="toggle ${profile.status === 'Inactive' ? 'off' : 'on'}" onclick="toggleOnline()">
             ${profile.status === 'Inactive' ? 'Offline - tap to go online' : 'Online - tap to go offline'}</button></div>
       </div>
       <div class="box">
-        <b style="color:var(--green)">Update phone number</b><br>
+        <b class="boxh">Update phone number</b><br>
         <input id="newPhone" type="tel" placeholder="New phone number" value="${esc(profile.phone)}">
         <button class="btn ok" onclick="savePhone()">Save phone</button>
       </div>
       <div class="box">
-        <b style="color:var(--green)">Change password</b><br>
+        <b class="boxh">Change password</b><br>
         <input id="oldPw" type="password" placeholder="Current password">
         <input id="newPw" type="password" placeholder="New password (min 8)">
         <button class="btn ok" onclick="savePassword()">Change password</button>
@@ -251,6 +290,25 @@ async function rideStatus(id, status) {
   if (!confirm(msg)) return;
   try { await api(`/api/driver/ride-requests/${id}/status`, 'PUT', {status}); await load(); }
   catch (err) { alert(err.message); await load(); }
+}
+
+async function arrived(kind, id) {
+  if (!confirm('Tell the passenger you have arrived at the pickup?')) return;
+  try {
+    await api(kind === 'booking' ? `/api/driver/bookings/${id}/arrived` : `/api/driver/ride-requests/${id}/arrived`, 'PUT');
+    await load();
+  } catch (err) { alert(err.message); await load(); }
+}
+
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  document.getElementById('themeBtn').textContent = t === 'dark' ? 'Light mode' : 'Dark mode';
+}
+
+function toggleTheme() {
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(t);
+  try { localStorage.setItem('kc-theme', t); } catch (e) {}
 }
 
 async function toggleOnline() {
@@ -282,6 +340,7 @@ async function logout() {
   location.href = '/login';
 }
 
+applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 load();
 </script>
 </body>

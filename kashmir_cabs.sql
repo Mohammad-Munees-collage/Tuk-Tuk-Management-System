@@ -141,6 +141,7 @@ CREATE TABLE bookings (
     ) DEFAULT 'Pending',
 
     booking_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    arrived_at DATETIME NULL,         -- set when the driver taps "I have arrived"
 
     FOREIGN KEY (user_id)
     REFERENCES users(user_id),
@@ -230,12 +231,87 @@ CREATE TABLE ride_requests (
 
     driver_id INT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    arrived_at DATETIME NULL,         -- set when the driver taps "I have arrived"
 
     FOREIGN KEY (user_id)
     REFERENCES users(user_id),
 
     FOREIGN KEY (driver_id)
     REFERENCES drivers(driver_id) ON DELETE SET NULL
+);
+
+
+-- =============================================
+-- 11. NOTIFICATIONS (bell icon on the user dashboard)
+-- =============================================
+
+CREATE TABLE notifications (
+    notification_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    message VARCHAR(255) NOT NULL,
+    is_read TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+
+-- =============================================
+-- 12. COMPLAINTS (complaint box, answered by the admin)
+-- =============================================
+
+CREATE TABLE complaints (
+    complaint_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    subject VARCHAR(100) NOT NULL,
+    message TEXT NOT NULL,
+    status ENUM('Open','Resolved') NOT NULL DEFAULT 'Open',
+    admin_reply TEXT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+
+-- =============================================
+-- 13. RATINGS (a user rates the driver after a completed trip)
+-- =============================================
+
+CREATE TABLE ratings (
+    rating_id INT PRIMARY KEY AUTO_INCREMENT,
+    trip_type ENUM('booking','ride') NOT NULL,
+    trip_id INT NOT NULL,
+    user_id INT NOT NULL,
+    driver_id INT NOT NULL,
+    stars TINYINT NOT NULL,
+    comment VARCHAR(300) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE (trip_type, trip_id),
+    CHECK (stars BETWEEN 1 AND 5),
+
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id) ON DELETE CASCADE,
+
+    FOREIGN KEY (driver_id)
+    REFERENCES drivers(driver_id) ON DELETE CASCADE
+);
+
+
+-- =============================================
+-- 14. LOGIN ATTEMPTS (5 wrong passwords = 30 minute lock)
+-- =============================================
+
+CREATE TABLE login_attempts (
+    username VARCHAR(30) NOT NULL,       -- lower case
+    ip VARCHAR(45) NOT NULL,
+    failed_count INT NOT NULL DEFAULT 0,
+    last_failed DATETIME NOT NULL,
+    locked_until DATETIME NULL,
+
+    PRIMARY KEY (username, ip)
 );
 
 

@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <title>Kashmir Cabs | User Dashboard</title>
+<script>try{if(localStorage.getItem('kc-theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
 
 <style>
 
@@ -464,6 +465,280 @@ footer span {
 
 }
 
+
+/* ---------- NEW: shared colours for the added features ---------- */
+
+:root {
+    --surf:#ffffff; --surf2:#f6faf6; --bd:#e5e8df; --tx:#243b30; --mu:#777;
+    --gold:#e9c778; --goldtx:#6a4d0a;
+}
+
+/* ---------- NEW: header buttons, bell and notification panel ---------- */
+
+.header-right { position: relative; }
+
+.hbtn {
+    background: rgba(255,255,255,.12);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.22);
+    padding: 9px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    position: relative;
+}
+
+.hbtn:hover { background: rgba(255,255,255,.2); }
+
+.dot {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: #d9534f;
+    color: #fff;
+    font-size: 11px;
+    line-height: 19px;
+    text-align: center;
+    font-weight: 700;
+    display: none;
+}
+
+.notif-panel {
+    display: none;
+    position: absolute;
+    top: 52px;
+    right: 0;
+    width: 350px;
+    max-width: calc(100vw - 30px);
+    max-height: 430px;
+    overflow-y: auto;
+    background: var(--surf);
+    color: var(--tx);
+    border: 1px solid var(--bd);
+    border-radius: 12px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.22);
+    z-index: 40;
+}
+
+.notif-panel.open { display: block; }
+
+.notif-head {
+    padding: 14px 16px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--bd);
+}
+
+.notif-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--bd);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.notif-item:last-child { border-bottom: 0; }
+.notif-item.unread { background: #eaf3ec; border-left: 4px solid #277252; }
+.notif-item small { display: block; color: var(--mu); margin-top: 3px; font-size: 12px; }
+.notif-empty { padding: 26px 16px; text-align: center; color: var(--mu); font-size: 13px; }
+
+/* ---------- NEW: pop-up messages ---------- */
+
+#toasts {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    display: grid;
+    gap: 10px;
+    z-index: 60;
+}
+
+.toast {
+    background: #143d2e;
+    color: #fff;
+    padding: 13px 17px;
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.3);
+    max-width: 340px;
+    font-size: 14px;
+    line-height: 1.5;
+    border-left: 4px solid var(--gold);
+}
+
+.toast.error { background: #a93226; border-left-color: #fff; }
+
+/* ---------- NEW: small buttons, badges, stars, modal ---------- */
+
+.mini {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--bd);
+    background: var(--surf);
+    color: var(--tx);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.mini:hover { background: var(--surf2); }
+.mini.danger { background: #fadbd8; color: #a93226; border-color: #f1c0bb; }
+.mini.gold { background: #fbefc9; color: #7a5a10; border-color: #f0dc9c; }
+.rated { color: #b07d10; font-weight: 700; white-space: nowrap; }
+
+.status-Arrived { background: #d9ebe0; color: #1f6b4f; }
+
+.stack-note { display: block; margin-top: 5px; }
+
+.modal-back {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,20,15,.6);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.modal-back.open { display: flex; }
+
+.modal {
+    background: var(--surf);
+    color: var(--tx);
+    border-radius: 14px;
+    padding: 26px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+
+.modal h3 { color: #174c38; margin-bottom: 4px; }
+.modal p { color: var(--mu); font-size: 13px; margin-bottom: 14px; }
+
+.stars { display: flex; gap: 6px; margin-bottom: 14px; }
+
+.stars button {
+    border: 0;
+    background: none;
+    font-size: 36px;
+    line-height: 1;
+    cursor: pointer;
+    color: #c9d3cd;
+    padding: 0 2px;
+}
+
+.stars button.on { color: #e0a420; }
+.modal-actions { display: flex; gap: 10px; margin-top: 16px; align-items: center; }
+
+textarea {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d9dfd8;
+    border-radius: 7px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    background: var(--surf);
+    color: var(--tx);
+    resize: vertical;
+    min-height: 90px;
+}
+
+textarea:focus { border-color: #267351; }
+
+/* ---------- NEW: help centre and complaints ---------- */
+
+.faq details {
+    border-bottom: 1px solid var(--bd);
+    padding: 14px 0;
+}
+
+.faq details:first-child { padding-top: 0; }
+.faq details:last-child { border-bottom: 0; padding-bottom: 0; }
+.faq summary { cursor: pointer; font-weight: 600; color: #174c38; }
+.faq p { margin-top: 8px; color: var(--mu); font-size: 14px; line-height: 1.7; }
+
+.cmp {
+    border: 1px solid var(--bd);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+    background: var(--surf);
+}
+
+.cmp-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cmp b { color: #174c38; }
+.cmp small { color: var(--mu); }
+.cmp p { margin-top: 8px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.cmp .reply { margin-top: 10px; padding: 11px 13px; background: #eaf3ec; border-radius: 8px; color: #174c38; }
+.status-Open { background: #fbefc9; color: #8a6a10; }
+.status-Resolved { background: #d9ebe0; color: #1f6b4f; }
+
+.pf-actions { margin-top: 18px; }
+.pf-divider { border: 0; border-top: 1px solid var(--bd); margin: 26px 0 22px; }
+.pf-title { font-weight: 700; color: #174c38; margin-bottom: 14px; }
+
+/* ---------- NEW: DARK MODE ---------- */
+
+:root[data-theme="dark"] {
+    --surf:#16231e; --surf2:#1b2b25; --bd:#27382f; --tx:#e0eae4; --mu:#93a89d;
+    --gold:#e3b155; --goldtx:#e3b155;
+}
+
+[data-theme="dark"] body { background: #0f1815; color: #e0eae4; }
+[data-theme="dark"] nav { background: #16231e; border-bottom-color: #27382f; }
+[data-theme="dark"] nav a { color: #a9c2b6; }
+[data-theme="dark"] nav a:first-child { color: #6fd4a3; }
+[data-theme="dark"] .section-title h2 { color: #7fd6ad; }
+[data-theme="dark"] .section-title p,
+[data-theme="dark"] .form-grid small,
+[data-theme="dark"] .empty-note { color: #93a89d; }
+[data-theme="dark"] .card,
+[data-theme="dark"] .calculator,
+[data-theme="dark"] .routes-box { background: #16231e; box-shadow: none; border: 1px solid #27382f; }
+[data-theme="dark"] .card { border-left: 4px solid #4fc08f; }
+[data-theme="dark"] .card b { color: #7fd6ad; }
+[data-theme="dark"] .card span { color: #93a89d; }
+[data-theme="dark"] label { color: #b4c7bc; }
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea { background: #1b2b25; border-color: #2c4036; color: #e0eae4; }
+[data-theme="dark"] input[readonly] { background: #14201b; color: #93a89d; }
+[data-theme="dark"] input:focus,
+[data-theme="dark"] select:focus,
+[data-theme="dark"] textarea:focus { border-color: #4fc08f; }
+[data-theme="dark"] .result { background: #1c3a2d; color: #8ee0b8; }
+[data-theme="dark"] .calc-btn { background: #1f6b4f; }
+[data-theme="dark"] .calc-btn:hover { background: #278562; }
+[data-theme="dark"] th { background: #123528; }
+[data-theme="dark"] td { color: #c3d3ca; border-bottom-color: #27382f; }
+[data-theme="dark"] td b { color: #7fd6ad; }
+[data-theme="dark"] tr:hover { background: #1b2b25; }
+[data-theme="dark"] .info { background: #2e2a17; color: #d8c98c; }
+[data-theme="dark"] .error { background: #43211c; color: #ef8a7c; }
+[data-theme="dark"] .bk-error { background: #43211c; color: #ef8a7c; }
+[data-theme="dark"] .bk-success { background: #1c3a2d; color: #8ee0b8; }
+[data-theme="dark"] .status-Pending, [data-theme="dark"] .status-Open { background: #3a3016; color: #e3b155; }
+[data-theme="dark"] .status-Confirmed, [data-theme="dark"] .status-Resolved, [data-theme="dark"] .status-Arrived { background: #1c3a2d; color: #6fd4a3; }
+[data-theme="dark"] .status-Assigned, [data-theme="dark"] .status-Ongoing { background: #3b2a14; color: #f0b365; }
+[data-theme="dark"] .status-Completed { background: #1d3047; color: #7fb0e0; }
+[data-theme="dark"] .status-Cancelled { background: #43211c; color: #ef8a7c; }
+[data-theme="dark"] .notif-item.unread { background: #1c3a2d; border-left-color: #4fc08f; }
+[data-theme="dark"] .mini.danger { background: #43211c; color: #ef8a7c; border-color: #5c2d27; }
+[data-theme="dark"] .mini.gold { background: #3a3016; color: #e3b155; border-color: #4f4220; }
+[data-theme="dark"] .modal h3, [data-theme="dark"] .faq summary, [data-theme="dark"] .cmp b, [data-theme="dark"] .pf-title { color: #7fd6ad; }
+[data-theme="dark"] .cmp .reply { background: #1c3a2d; color: #8ee0b8; }
+[data-theme="dark"] .stars button { color: #3a4a42; }
+[data-theme="dark"] .stars button.on { color: #e3b155; }
+
+@media(max-width:750px) {
+    .notif-panel { position: fixed; top: 70px; right: 15px; left: 15px; width: auto; max-width: none; }
+}
+
 </style>
 </head>
 
@@ -488,6 +763,17 @@ footer span {
 
         <span id="who">Welcome</span>
 
+        <button class="hbtn" id="bellBtn" onclick="toggleNotifs(event)" aria-label="Notifications">
+            🔔<span class="dot" id="bellDot">0</span>
+        </button>
+
+        <button class="hbtn" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+
+        <div class="notif-panel" id="notifPanel">
+            <div class="notif-head">Notifications</div>
+            <div id="notifList"><div class="notif-empty">Loading...</div></div>
+        </div>
+
         <button class="logout" onclick="logout()">
             Logout ↗
         </button>
@@ -507,6 +793,9 @@ footer span {
     <a href="#custom">Custom Ride</a>
     <a href="#mybookings">My Bookings</a>
     <a href="#routes">Popular Routes</a>
+    <a href="#profile">My Profile</a>
+    <a href="#help">Help Center</a>
+    <a href="#complaints">Complaint Box</a>
 
 </nav>
 
@@ -972,6 +1261,163 @@ footer span {
     </div>
 
 
+    <!-- MY PROFILE -->
+
+    <div id="profile" style="margin-top:35px">
+
+        <div class="section-title">
+            <h2>👤 My Profile</h2>
+            <p>Your account details and trip summary.</p>
+        </div>
+
+        <div class="cards">
+            <div class="card"><div class="card-icon">🧳</div><b id="pfTrips">-</b><span>Trips booked</span></div>
+            <div class="card"><div class="card-icon">✅</div><b id="pfDone">-</b><span>Trips completed</span></div>
+            <div class="card"><div class="card-icon">💰</div><b id="pfSpent">-</b><span>Spent on completed trips</span></div>
+        </div>
+
+        <div class="calculator">
+
+            <div class="bk-msg" id="pfMsg"></div>
+
+            <form onsubmit="saveProfile(event)">
+                <div class="form-grid">
+                    <div>
+                        <label>Full Name</label>
+                        <input id="pfName" maxlength="100" required>
+                    </div>
+                    <div>
+                        <label>Username</label>
+                        <input id="pfUser" readonly>
+                        <small>Your username cannot be changed.</small>
+                    </div>
+                </div>
+                <div class="pf-actions">
+                    <button class="calc-btn" type="submit">Save profile</button>
+                </div>
+            </form>
+
+            <hr class="pf-divider">
+
+            <div class="pf-title">Change password</div>
+
+            <form onsubmit="changePassword(event)">
+                <div class="form-grid">
+                    <div>
+                        <label>Current Password</label>
+                        <input id="pwOld" type="password" required>
+                    </div>
+                    <div>
+                        <label>New Password</label>
+                        <input id="pwNew" type="password" minlength="8" placeholder="At least 8 characters" required>
+                    </div>
+                </div>
+                <div class="pf-actions">
+                    <button class="calc-btn" type="submit">Change password</button>
+                </div>
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- HELP CENTER -->
+
+    <div id="help">
+
+        <div class="section-title">
+            <h2>❓ Help Center</h2>
+            <p>Quick answers to common questions.</p>
+        </div>
+
+        <div class="calculator faq" style="margin-bottom:35px">
+
+            <details>
+                <summary>How do I book a cab?</summary>
+                <p>Open Book a Cab, choose a vehicle, pickup, drop, date and time, then press Book Now. Your booking starts as Pending and you get a notification when it is confirmed.</p>
+            </details>
+
+            <details>
+                <summary>How is the fare calculated?</summary>
+                <p>Fare = the vehicle's base fare + distance &times; its charge per km. For places on a fixed route the distance is set for you. The fare is shown before you book.</p>
+            </details>
+
+            <details>
+                <summary>My pickup or drop is not in the list. What do I do?</summary>
+                <p>Use Request a Custom Ride. Type any pickup and drop place with the approximate distance. The admin then assigns a driver and you are notified.</p>
+            </details>
+
+            <details>
+                <summary>How do I cancel a booking or ride?</summary>
+                <p>In My Bookings or My Custom Rides, press Cancel next to a Pending or Confirmed booking, or a Pending or Assigned ride. Completed and cancelled trips cannot be cancelled.</p>
+            </details>
+
+            <details>
+                <summary>How will I know my driver has arrived?</summary>
+                <p>When your driver taps "I have arrived", you get a notification on the bell icon at the top, and a pop-up if this page is open. The trip row also shows "Driver arrived".</p>
+            </details>
+
+            <details>
+                <summary>How do I rate my driver?</summary>
+                <p>After a trip is marked Completed, press Rate driver on that trip, choose 1 to 5 stars and add a comment if you like. Each trip can be rated once.</p>
+            </details>
+
+            <details>
+                <summary>Something went wrong with my trip. Who can I tell?</summary>
+                <p>Write to us in the Complaint Box below. The admin's reply appears there and you get a notification.</p>
+            </details>
+
+            <details>
+                <summary>I forgot my password.</summary>
+                <p>Password recovery is not connected yet, so please contact the administrator. If you are logged in, you can change your password in My Profile.</p>
+            </details>
+
+        </div>
+
+    </div>
+
+
+    <!-- COMPLAINT BOX -->
+
+    <div id="complaints">
+
+        <div class="section-title">
+            <h2>📮 Complaint Box</h2>
+            <p>Tell the admin what went wrong. Replies show up here.</p>
+        </div>
+
+        <div class="calculator">
+
+            <div class="bk-msg" id="cmMsg"></div>
+
+            <form onsubmit="submitComplaint(event)">
+                <div class="form-grid">
+                    <div style="grid-column:1/-1">
+                        <label>Subject</label>
+                        <input id="cmSubject" maxlength="100" placeholder="e.g. Driver was late" required>
+                    </div>
+                    <div style="grid-column:1/-1">
+                        <label>Message</label>
+                        <textarea id="cmMessage" maxlength="1000" placeholder="Describe what happened. Include the booking number if you can." required></textarea>
+                    </div>
+                </div>
+                <div class="pf-actions">
+                    <button class="calc-btn" id="cmBtn" type="submit">Send complaint</button>
+                </div>
+            </form>
+
+        </div>
+
+        <div class="section-title">
+            <h2>📨 My Complaints</h2>
+        </div>
+
+        <div id="myComplaints" style="margin-bottom:35px">Loading...</div>
+
+    </div>
+
+
     <!-- INFORMATION -->
 
     <div class="info">
@@ -1010,6 +1456,27 @@ footer span {
 
 </footer>
 
+
+<div id="toasts"></div>
+
+<div class="modal-back" id="rateModal" onclick="if(event.target===this)closeRate()">
+    <div class="modal">
+        <h3>Rate your driver</h3>
+        <p id="rateSub">How was your trip?</p>
+        <div class="stars" id="stars">
+            <button type="button" data-v="1" aria-label="1 star">★</button>
+            <button type="button" data-v="2" aria-label="2 stars">★</button>
+            <button type="button" data-v="3" aria-label="3 stars">★</button>
+            <button type="button" data-v="4" aria-label="4 stars">★</button>
+            <button type="button" data-v="5" aria-label="5 stars">★</button>
+        </div>
+        <textarea id="rateComment" maxlength="300" placeholder="Add a comment (optional)"></textarea>
+        <div class="modal-actions">
+            <button class="calc-btn" type="button" onclick="submitRating()">Submit rating</button>
+            <button class="mini" type="button" onclick="closeRate()">Cancel</button>
+        </div>
+    </div>
+</div>
 
 <script>
 
@@ -1508,6 +1975,8 @@ async function loadMyBookings() {
 
     try {
 
+        await loadRatings();
+
         const rows = await bkGet('/api/bookings');
 
         if(!rows.length) {
@@ -1534,7 +2003,9 @@ async function loadMyBookings() {
                         <th>Time</th>
                         <th>KM</th>
                         <th>Fare</th>
+                        <th>Driver</th>
                         <th>Status</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
 
@@ -1543,19 +2014,17 @@ async function loadMyBookings() {
                     ${rows.map(b => `
                         <tr>
                             <td>${Number(b.id)}</td>
-                            <td>${escapeHTML(b.vehicle)}</td>
+                            <td>${escapeHTML(b.vehicle)}${b.vehicle_reg ? '<br><small>' + escapeHTML(b.vehicle_reg) + '</small>' : ''}</td>
                             <td>${escapeHTML(b.passenger)}</td>
                             <td>${bkLocName(b.pickup)}</td>
                             <td>${bkLocName(b.drop)}</td>
                             <td>${escapeHTML(b.date)}</td>
-                            <td>${escapeHTML(b.time)}</td>
+                            <td>${escapeHTML(String(b.time).replace(/:\d\d$/, ''))}</td>
                             <td>${Number(b.distance)}</td>
                             <td><b>₹${Number(b.fare)}</b></td>
-                            <td>
-                                <span class="status status-${escapeHTML(b.status)}">
-                                    ${escapeHTML(b.status)}
-                                </span>
-                            </td>
+                            <td>${driverCell(b.driver, b.driver_phone)}</td>
+                            <td>${statusCell(b.status, b.arrived && b.status === 'Confirmed')}</td>
+                            <td>${tripActions('booking', b.id, b.status, b.driver)}</td>
                         </tr>
                     `).join('')}
 
@@ -1636,6 +2105,7 @@ async function submitRide(e) {
 async function loadMyRides() {
     const box = document.getElementById('myRidesTable');
     try {
+        await loadRatings();
         const rows = await bkGet('/api/ride-requests');
         if(!rows.length) {
             box.innerHTML = '<div class="empty-note">You have no custom rides yet.</div>';
@@ -1643,7 +2113,7 @@ async function loadMyRides() {
         }
         box.innerHTML = `<table><thead><tr>
             <th>ID</th><th>Passenger</th><th>Pickup</th><th>Drop</th><th>Date</th><th>Time</th>
-            <th>KM</th><th>Fare</th><th>Driver</th><th>Status</th></tr></thead><tbody>` +
+            <th>KM</th><th>Fare</th><th>Driver</th><th>Status</th><th>Action</th></tr></thead><tbody>` +
             rows.map(r => `<tr>
                 <td>${Number(r.id)}</td>
                 <td>${escapeHTML(r.passenger)}</td>
@@ -1653,8 +2123,9 @@ async function loadMyRides() {
                 <td>${escapeHTML(r.time)}</td>
                 <td>${Number(r.distance)}</td>
                 <td><b>₹${Number(r.fare)}</b></td>
-                <td>${r.driver ? escapeHTML(r.driver) + '<br><small>' + escapeHTML(r.driver_phone || '') + '</small>' : '-'}</td>
-                <td><span class="status status-${escapeHTML(r.status)}">${escapeHTML(r.status)}</span></td>
+                <td>${driverCell(r.driver, r.driver_phone)}</td>
+                <td>${statusCell(r.status, r.arrived && r.status === 'Assigned')}</td>
+                <td>${tripActions('ride', r.id, r.status, r.driver)}</td>
             </tr>`).join('') + '</tbody></table>';
     } catch(err) {
         box.innerHTML = '<div class="error">' + escapeHTML(err.message) + '</div>';
@@ -1672,13 +2143,315 @@ function initCustomRide() {
 }
 
 
+// ---------- THEME ----------
+
+function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    document.getElementById('themeBtn').textContent = t === 'dark' ? '☀️ Light' : '🌙 Dark';
+}
+
+function toggleTheme() {
+    const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(t);
+    try { localStorage.setItem('kc-theme', t); } catch(e) {}
+}
+
+
+// ---------- SMALL HELPERS ----------
+
+function toast(msg, kind) {
+    const box = document.getElementById('toasts');
+    const t = document.createElement('div');
+    t.className = 'toast' + (kind === 'error' ? ' error' : '');
+    t.textContent = msg;
+    box.appendChild(t);
+    setTimeout(() => t.remove(), kind === 'error' ? 6000 : 7000);
+}
+
+async function send(url, method, body) {
+    const res = await fetch(url, {
+        method: method,
+        headers: {'Content-Type': 'application/json'},
+        body: body ? JSON.stringify(body) : undefined
+    });
+    if(res.status === 401) { location.href = '/login'; throw new Error('Please log in.'); }
+    let data = {};
+    try { data = await res.json(); } catch(e) {}
+    if(!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+}
+
+function formMessage(id, text, type) {
+    const box = document.getElementById(id);
+    box.textContent = text;
+    box.className = 'bk-msg ' + (type === 'success' ? 'bk-success' : 'bk-error');
+    box.style.display = text ? 'block' : 'none';
+}
+
+
+// ---------- TRIPS: DRIVER, STATUS, CANCEL, RATE ----------
+
+let ratedMap = {};
+
+async function loadRatings() {
+    try {
+        const list = await bkGet('/api/my-ratings');
+        ratedMap = {};
+        list.forEach(r => { ratedMap[r.type + ':' + r.trip_id] = r.stars; });
+    } catch(e) {}
+}
+
+function driverCell(name, phone) {
+    if(!name) return '-';
+    return escapeHTML(name) + (phone ? '<br><small>' + escapeHTML(phone) + '</small>' : '');
+}
+
+function statusCell(status, arrived) {
+    return '<span class="status status-' + escapeHTML(status) + '">' + escapeHTML(status) + '</span>' +
+        (arrived ? '<br><span class="status status-Arrived stack-note">Driver arrived</span>' : '');
+}
+
+function tripActions(kind, id, status, driver) {
+    const cancellable = kind === 'booking' ? ['Pending', 'Confirmed'] : ['Pending', 'Assigned'];
+    id = Number(id);
+    if(cancellable.includes(status)) {
+        return '<button class="mini danger" onclick="cancelTrip(\'' + kind + '\',' + id + ')">Cancel</button>';
+    }
+    if(status === 'Completed' && driver) {
+        const stars = ratedMap[kind + ':' + id];
+        return stars
+            ? '<span class="rated">★ ' + Number(stars) + '</span>'
+            : '<button class="mini gold" onclick="openRate(\'' + kind + '\',' + id + ')">Rate driver</button>';
+    }
+    return '-';
+}
+
+async function cancelTrip(kind, id) {
+    const what = kind === 'booking' ? 'booking' : 'ride';
+    if(!confirm('Cancel ' + what + ' #' + id + '?')) return;
+    try {
+        await send(kind === 'booking' ? '/api/bookings/' + id + '/cancel' : '/api/ride-requests/' + id + '/cancel', 'PUT');
+        toast(what.charAt(0).toUpperCase() + what.slice(1) + ' #' + id + ' cancelled.');
+        await Promise.all([loadMyBookings(), loadMyRides()]);
+    } catch(err) {
+        toast(err.message, 'error');
+    }
+}
+
+let rateCtx = null;
+
+function setStars(n) {
+    rateCtx.stars = n;
+    document.querySelectorAll('#stars button').forEach(b => {
+        b.className = Number(b.dataset.v) <= n ? 'on' : '';
+    });
+}
+
+function openRate(kind, id) {
+    rateCtx = {kind: kind, id: id, stars: 0};
+    document.getElementById('rateSub').textContent = 'How was ' + (kind === 'booking' ? 'booking' : 'ride') + ' #' + id + '?';
+    document.getElementById('rateComment').value = '';
+    setStars(0);
+    document.getElementById('rateModal').classList.add('open');
+}
+
+function closeRate() {
+    document.getElementById('rateModal').classList.remove('open');
+    rateCtx = null;
+}
+
+document.querySelectorAll('#stars button').forEach(b => {
+    b.onclick = () => setStars(Number(b.dataset.v));
+});
+
+async function submitRating() {
+    if(!rateCtx) return;
+    if(rateCtx.stars < 1) { toast('Choose 1 to 5 stars first.', 'error'); return; }
+    try {
+        await send('/api/ratings', 'POST', {
+            type: rateCtx.kind,
+            trip_id: rateCtx.id,
+            stars: rateCtx.stars,
+            comment: document.getElementById('rateComment').value.trim()
+        });
+        closeRate();
+        toast('Thanks for rating your driver.');
+        await Promise.all([loadMyBookings(), loadMyRides()]);
+    } catch(err) {
+        toast(err.message, 'error');
+    }
+}
+
+
+// ---------- NOTIFICATIONS ----------
+
+let notifMaxId = 0;
+let notifFirst = true;
+let notifBusy = false;
+
+function renderNotifs(items) {
+    const list = document.getElementById('notifList');
+    list.innerHTML = items.length
+        ? items.map(n => '<div class="notif-item' + (n.read ? '' : ' unread') + '">' +
+            escapeHTML(n.message) + '<small>' + escapeHTML(n.time) + '</small></div>').join('')
+        : '<div class="notif-empty">No notifications yet. Updates about your trips appear here.</div>';
+}
+
+async function loadNotifications() {
+    if(notifBusy) return;
+    notifBusy = true;
+    try {
+        const res = await fetch('/api/notifications');
+        if(res.status === 401) { location.href = '/login'; return; }
+        const data = await res.json();
+        if(!res.ok) return;
+
+        const items = data.items || [];
+        const fresh = items.filter(n => n.id > notifMaxId);
+
+        if(!notifFirst && fresh.length) {
+            fresh.slice().reverse().forEach(n => toast('🔔 ' + n.message));
+            // a trip changed, so refresh the tables
+            loadMyBookings();
+            loadMyRides();
+        }
+
+        items.forEach(n => { if(n.id > notifMaxId) notifMaxId = n.id; });
+        notifFirst = false;
+
+        const dot = document.getElementById('bellDot');
+        dot.textContent = data.unread > 9 ? '9+' : data.unread;
+        dot.style.display = data.unread ? 'block' : 'none';
+
+        renderNotifs(items);
+    } catch(e) {
+    } finally {
+        notifBusy = false;
+    }
+}
+
+async function toggleNotifs(e) {
+    e.stopPropagation();
+    const panel = document.getElementById('notifPanel');
+    const opening = !panel.classList.contains('open');
+    panel.classList.toggle('open');
+    if(opening) {
+        // unread ones stay highlighted while the panel is open, then count as read
+        try { await send('/api/notifications/read', 'PUT'); } catch(err) {}
+        document.getElementById('bellDot').style.display = 'none';
+    }
+}
+
+document.addEventListener('click', e => {
+    const panel = document.getElementById('notifPanel');
+    if(panel.classList.contains('open') && !panel.contains(e.target)) panel.classList.remove('open');
+});
+
+setInterval(() => { if(!document.hidden) loadNotifications(); }, 15000);
+
+
+// ---------- PROFILE ----------
+
+async function loadProfile() {
+    try {
+        const p = await bkGet('/api/user/profile');
+        document.getElementById('pfTrips').textContent = p.trips;
+        document.getElementById('pfDone').textContent = p.completed;
+        document.getElementById('pfSpent').textContent = '₹' + Number(p.spent).toLocaleString('en-IN');
+        document.getElementById('pfName').value = p.name;
+        document.getElementById('pfUser').value = p.username;
+    } catch(err) {
+        formMessage('pfMsg', err.message, 'error');
+    }
+}
+
+async function saveProfile(e) {
+    e.preventDefault();
+    try {
+        const r = await send('/api/user/profile', 'PUT', {name: document.getElementById('pfName').value});
+        document.getElementById('who').textContent = 'Welcome, ' + r.name;
+        formMessage('pfMsg', 'Profile saved.', 'success');
+    } catch(err) {
+        formMessage('pfMsg', err.message, 'error');
+    }
+}
+
+async function changePassword(e) {
+    e.preventDefault();
+    try {
+        await send('/api/user/password', 'PUT', {
+            old_password: document.getElementById('pwOld').value,
+            new_password: document.getElementById('pwNew').value
+        });
+        document.getElementById('pwOld').value = '';
+        document.getElementById('pwNew').value = '';
+        formMessage('pfMsg', 'Password changed.', 'success');
+    } catch(err) {
+        formMessage('pfMsg', err.message, 'error');
+    }
+}
+
+
+// ---------- COMPLAINT BOX ----------
+
+async function loadComplaints() {
+    const box = document.getElementById('myComplaints');
+    try {
+        const rows = await bkGet('/api/complaints');
+        if(!rows.length) {
+            box.innerHTML = '<div class="calculator"><div class="empty-note" style="padding:0">You have not sent any complaints.</div></div>';
+            return;
+        }
+        box.innerHTML = rows.map(c => `
+            <div class="cmp">
+                <div class="cmp-top">
+                    <div><b>${escapeHTML(c.subject)}</b><br><small>${escapeHTML(c.date)}</small></div>
+                    <span class="status status-${escapeHTML(c.status)}">${escapeHTML(c.status)}</span>
+                </div>
+                <p>${escapeHTML(c.message)}</p>
+                ${c.reply ? '<div class="reply"><b>Admin reply</b><p style="margin-top:4px">' + escapeHTML(c.reply) + '</p></div>' : ''}
+            </div>`).join('');
+    } catch(err) {
+        box.innerHTML = '<div class="error" style="margin:0">' + escapeHTML(err.message) + '</div>';
+    }
+}
+
+async function submitComplaint(e) {
+    e.preventDefault();
+    const btn = document.getElementById('cmBtn');
+    btn.disabled = true;
+    try {
+        await send('/api/complaints', 'POST', {
+            subject: document.getElementById('cmSubject').value.trim(),
+            message: document.getElementById('cmMessage').value.trim()
+        });
+        document.getElementById('cmSubject').value = '';
+        document.getElementById('cmMessage').value = '';
+        formMessage('cmMsg', 'Complaint sent. The admin will reply here.', 'success');
+        await loadComplaints();
+    } catch(err) {
+        formMessage('cmMsg', err.message, 'error');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+
 // START
+
+applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 
 load();
 
 initBooking();
 
 initCustomRide();
+
+loadProfile();
+
+loadComplaints();
+
+loadNotifications();
 
 </script>
 

@@ -94,6 +94,7 @@
   tbody tr:hover td { background: var(--surface2); }
   td small, .muted { color: var(--mute); font-size: 12.5px; }
   td .two { display: block; line-height: 1.3; }
+  td .two > small { display: block; }
   td select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); max-width: 190px; }
   .route { font-weight: 600; }
   .empty { padding: 34px 20px; text-align: center; color: var(--mute); }
@@ -216,6 +217,7 @@ let locations = [], vehicles = [], bookings = [], drivers = null, driverError = 
 let users = null, userError = '';
 let allRoutes = null, manageId = null;
 let rides = null, rideError = '';
+let complaints = null, complaintError = '';
 let rates = {base_fare: 0, per_km: 0, routes: []};
 
 const BOOKING_STATUS = ['Pending', 'Confirmed', 'Cancelled', 'Completed'];
@@ -234,6 +236,7 @@ const todayStr = () => new Date().toLocaleDateString('en-CA');
 const options = (list, cur) => list.map(o => `<option ${o === cur ? 'selected' : ''}>${o}</option>`).join('');
 const pill = s => `<span class="pill p-${esc(s)}">${esc(s)}</span>`;
 const has = (q, ...fields) => !q || fields.some(f => String(f ?? '').toLowerCase().includes(q.toLowerCase()));
+const openComplaints = () => (complaints || []).filter(c => c.status === 'Open');
 const approvedDrivers = () => (drivers || []).filter(d => d.approval_status === 'Approved');
 const pendingDrivers = () => (drivers || []).filter(d => d.approval_status === 'Pending');
 const earnedStatus = b => b.status === 'Confirmed' || b.status === 'Completed';
@@ -243,13 +246,14 @@ const ICONS = {
   Bookings: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   'Ride Requests': '<path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
   Vehicles: '<path d="M3 15l2-6h14l2 6v4h-3v-2H6v2H3z"/><circle cx="7.5" cy="14.5" r="1"/><circle cx="16.5" cy="14.5" r="1"/>',
+  Complaints: '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8.5v3M12 13.6v.1"/>',
   Drivers: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   Users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2.5.6 3.5 2.4 3.5 5"/>',
   Locations: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
   Rates: '<path d="M6 4h12M6 9h12M9 4c6 0 6 9 0 9H6l8 7"/>'
 };
 const GROUPS = [
-  ['Operations', ['Overview', 'Bookings', 'Ride Requests']],
+  ['Operations', ['Overview', 'Bookings', 'Ride Requests', 'Complaints']],
   ['Fleet', ['Vehicles', 'Drivers']],
   ['Manage', ['Users', 'Locations', 'Rates']]
 ];
@@ -259,7 +263,8 @@ const SUBTITLE = {
   Bookings: 'Every booking made from the user app',
   'Ride Requests': 'Custom pickup and drop rides waiting for a driver',
   Vehicles: 'Your fleet, its rates and its driver',
-  Drivers: 'Applications, vehicles, routes and earnings',
+  Complaints: 'Messages users sent from their complaint box',
+  Drivers: 'Applications, vehicles, routes, earnings and ratings',
   Users: 'All accounts on the platform',
   Locations: 'Places you serve and the fixed routes between them',
   Rates: 'Default fare used for custom rides'
@@ -272,7 +277,8 @@ const F = {
   rides: {q: '', status: '', page: 1},
   vehicles: {q: '', status: ''},
   drivers: {q: ''},
-  users: {q: '', role: ''}
+  users: {q: '', role: ''},
+  complaints: {status: 'Open'}
 };
 const formOpen = {vehicle: false, location: false, route: false};
 
@@ -326,6 +332,9 @@ async function load(silent) {
     try { rides = await api('/api/ride-requests'); rideError = ''; }
     catch (e) { rides = null; rideError = e.message; }
 
+    try { complaints = await api('/api/complaints'); complaintError = ''; }
+    catch (e) { complaints = null; complaintError = e.message; }
+
     render();
   } catch (err) {
     if (silent) return;
@@ -344,6 +353,8 @@ function badgeFor(t) {
   if (t === 'Bookings') n = bookings.filter(b => b.status === 'Pending').length;
   if (t === 'Ride Requests') n = rides ? rides.filter(r => r.status === 'Pending').length : 0;
   if (t === 'Drivers') n = pendingDrivers().length;
+  if (t === 'Complaints') n = openComplaints().length;
+  if (t === 'Users') n = users ? users.filter(u => u.locked).length : 0;
   return n ? `<span class="badge">${n}</span>` : '';
 }
 
@@ -475,6 +486,12 @@ function attentionQueue() {
     <div class="acts"><select onchange="if(this.value) assignRide(${num(r.id)}, this.value)">
       <option value="">Assign driver...</option>${approvedDrivers().map(d => `<option value="${num(d.driver_id)}">${esc(d.name)}</option>`).join('')}</select></div></div>`).join(''));
 
+  const oc = openComplaints();
+  if (oc.length) parts.push(`<h3>Complaints to answer (${oc.length})</h3>` + oc.slice(0, 4).map(c => `
+    <div class="qitem"><div class="what"><b>${esc(c.subject)}</b> &middot; ${esc(c.name)}<br>
+    <small class="muted">${esc(c.date)}</small></div>
+    <div class="acts"><button class="btn sm primary" onclick="go('Complaints')">Open</button></div></div>`).join(''));
+
   return parts.length ? parts.join('')
     : '<div class="empty"><b>Nothing is waiting on you</b>New bookings, ride requests and driver applications show up here.</div>';
 }
@@ -485,13 +502,13 @@ function viewOverview() {
   const tripsToday = bookings.filter(b => (b.status === 'Pending' || b.status === 'Confirmed') && day(b.date) === todayStr()).length +
     (rides ? rides.filter(r => r.status === 'Assigned' && day(r.date) === todayStr()).length : 0);
   const waiting = bookings.filter(b => b.status === 'Pending').length + pendingDrivers().length +
-    (rides ? rides.filter(r => r.status === 'Pending').length : 0);
+    (rides ? rides.filter(r => r.status === 'Pending').length : 0) + openComplaints().length;
   const free = vehicles.filter(v => v.status === 'Available').length;
   const activeDrivers = approvedDrivers().filter(d => d.status !== 'Inactive').length;
 
   return `
   <div class="kpis">
-    <div class="kpi ${waiting ? 'alert' : ''}"><small>Waiting on you</small><b>${waiting}</b><span>bookings, rides and applications</span></div>
+    <div class="kpi ${waiting ? 'alert' : ''}"><small>Waiting on you</small><b>${waiting}</b><span>bookings, rides, applications and complaints</span></div>
     <div class="kpi"><small>Trips today</small><b>${tripsToday}</b><span>pending, confirmed or assigned</span></div>
     <div class="kpi"><small>Revenue this month</small><b>${money(revenueMonth)}</b><span>confirmed and completed trips</span></div>
     <div class="kpi"><small>Fleet available</small><b>${free} / ${vehicles.length}</b><span>${drivers ? activeDrivers + ' drivers online' : 'vehicles ready to book'}</span></div>
@@ -678,12 +695,12 @@ function driversTable() {
   const q = F.drivers.q;
   const others = drivers.filter(d => d.approval_status !== 'Pending' && has(q, d.name, d.phone, d.license_no, d.username));
   $('tbl').innerHTML = table(
-    ['Driver', 'Contact', 'Vehicle', 'Routes', 'Trips', 'Earned', 'Status'],
+    ['Driver', 'Contact', 'Vehicle', 'Routes', 'Trips', 'Earned', 'Rating', 'Status'],
     others.map(d => {
       if (d.approval_status === 'Rejected')
         return [`<span class="two"><b>${esc(d.name)}</b><small>${esc(d.username || '-')}</small></span>`,
           `<span class="two">${esc(d.phone)}<small>Licence ${esc(d.license_no)}</small></span>`,
-          '<span class="muted">-</span>', '<span class="muted">-</span>', '-', '-',
+          '<span class="muted">-</span>', '<span class="muted">-</span>', '-', '-', '-',
           `${pill('Rejected')} <button class="btn sm" onclick="setApproval(${num(d.driver_id)}, 'Approved')">Approve instead</button> <button class="btn sm danger" onclick="removeDriver(${num(d.driver_id)})">Remove</button>`];
       const st = driverStats(d);
       const vopts = vehicles.map(v => `<option value="${num(v.id)}" ${String(v.id) === String(d.vehicle_id) ? 'selected' : ''}>${esc(v.name)}${v.driver_id && String(v.driver_id) !== String(d.driver_id) ? ' (taken by ' + esc(v.driver) + ')' : ''}</option>`).join('');
@@ -693,6 +710,7 @@ function driversTable() {
         ((d.route_ids || []).length ? d.routes.split(', ').map(r => `<span class="chip">${esc(r)}</span>`).join('') : '<span class="muted">None</span>') +
           ` <button class="btn sm" onclick="manageId=${num(d.driver_id)};render()">Edit routes</button>`,
         `<b class="num">${st.trips}</b>`, `<b class="num">${money(st.earned)}</b>`,
+        d.rating_count ? `<b class="num">&#9733; ${esc(d.rating)}</b> <small class="muted">(${num(d.rating_count)})</small>` : '<span class="muted">No ratings</span>',
         pill(d.status === 'Inactive' ? 'Inactive' : 'Available') + ` <button class="btn sm danger" onclick="removeDriver(${num(d.driver_id)})">Remove</button>`];
     }),
     'No drivers match', 'Try a different name or phone number.') +
@@ -721,16 +739,55 @@ function viewDrivers() {
   driversTable();
 }
 
+// ---------- Complaints ----------
+function viewComplaints() {
+  if (complaints === null) {
+    $('content').innerHTML = errorBox('Complaints could not be loaded.', complaintError, 'Make sure the complaints table exists in MySQL and server.py was restarted.');
+    return;
+  }
+  const f = F.complaints;
+  const list = complaints.filter(c => !f.status || c.status === f.status);
+  const open = openComplaints().length;
+  $('content').innerHTML = `<div class="panel"><div class="toolbar">
+      <select id="cs" onchange="F.complaints.status=this.value;viewComplaints()">
+        <option value="Open" ${f.status === 'Open' ? 'selected' : ''}>Open</option>
+        <option value="Resolved" ${f.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+        <option value="" ${f.status === '' ? 'selected' : ''}>All</option></select>
+      <span class="spacer"></span><span class="count">${open} open of ${complaints.length}</span></div>
+    <div id="cl">${list.length ? list.map(c => `
+      <div class="qitem" style="display:block;border-top:1px solid var(--line)">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div><b>${esc(c.subject)}</b><br><small class="muted">From ${esc(c.name)} (${esc(c.username)}) &middot; ${esc(c.date)}</small></div>
+          ${pill(c.status === 'Open' ? 'Pending' : 'Completed').replace(/>Pending<|>Completed</, '>' + esc(c.status) + '<')}
+        </div>
+        <p style="margin:10px 0;white-space:pre-wrap;line-height:1.6">${esc(c.message)}</p>
+        <textarea id="rp${num(c.id)}" maxlength="1000" placeholder="Write a reply to the user"
+          style="width:100%;min-height:70px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit">${esc(c.reply || '')}</textarea>
+        <div class="formactions">
+          <button class="btn sm primary" onclick="answerComplaint(${num(c.id)}, 'Resolved')">${c.status === 'Open' ? 'Reply and resolve' : 'Update reply'}</button>
+          ${c.status === 'Open' ? `<button class="btn sm" onclick="answerComplaint(${num(c.id)}, 'Open')">Save reply, keep open</button>` : `<button class="btn sm" onclick="answerComplaint(${num(c.id)}, 'Open')">Reopen</button>`}
+        </div>
+      </div>`).join('') : `<div class="empty"><b>${f.status === 'Open' ? 'No open complaints' : 'No complaints'}</b>Messages from the user complaint box appear here.</div>`}</div></div>`;
+}
+
+function answerComplaint(id, status) {
+  const reply = $('rp' + id).value.trim();
+  if (status === 'Resolved' && !reply && !confirm('Resolve this complaint without a reply?')) return;
+  return act(() => api(`/api/complaints/${id}`, 'PUT', {status, reply}),
+    status === 'Resolved' ? `Complaint #${id} resolved` : `Complaint #${id} saved`);
+}
+
 // ---------- Users ----------
 function usersTable() {
   const f = F.users;
   const list = users.filter(u => (!f.role || u.role === f.role) && has(f.q, u.username, u.name));
   $('tbl').innerHTML = table(['ID', 'Username', 'Full name', 'Role', 'Bookings made', 'Action'],
-    list.map(u => [esc(u.id), `<b>${esc(u.username)}</b>`, esc(u.name),
+    list.map(u => [esc(u.id), `<b>${esc(u.username)}</b>` + (u.locked ? ' <span class="pill p-Cancelled">Locked</span>' : ''), esc(u.name),
       `<span class="pill role-${esc(u.role)}">${esc(u.role)}</span>`, `<span class="num">${esc(u.bookings)}</span>`,
-      u.role === 'user' ? `<button class="btn sm danger" onclick="removeUser(${num(u.id)})">Remove</button>`
+      (u.locked ? `<button class="btn sm primary" onclick="unlockUser(${num(u.id)})">Unlock</button> ` : '') +
+      (u.role === 'user' ? `<button class="btn sm danger" onclick="removeUser(${num(u.id)})">Remove</button>`
         : u.role === 'driver' ? '<span class="muted">Manage in Drivers</span>'
-        : '<span class="muted">Protected</span>']),
+        : '<span class="muted">Protected</span>')]),
     'No accounts match', 'Try a different name or role.') +
     `<div class="pager"><span class="count">${list.length} of ${users.length} accounts</span></div>`;
 }
@@ -786,7 +843,7 @@ function viewRates() {
 
 // ---------- Render ----------
 const VIEWS = {Overview: viewOverview, Bookings: viewBookings, 'Ride Requests': viewRides, Vehicles: viewVehicles,
-  Drivers: viewDrivers, Users: viewUsers, Locations: viewLocations, Rates: viewRates};
+  Complaints: viewComplaints, Drivers: viewDrivers, Users: viewUsers, Locations: viewLocations, Rates: viewRates};
 
 function render() {
   renderNav();
@@ -810,6 +867,11 @@ function setApproval(driverId, status) {
   const d = (drivers || []).find(x => x.driver_id === driverId);
   if (status === 'Rejected' && !confirm(`Reject ${d ? d.name : 'this driver'}? They will not be able to log in.`)) return;
   return act(() => api(`/api/drivers/${driverId}/approval`, 'PUT', {status}), `${d ? d.name : 'Driver'} ${status === 'Approved' ? 'approved' : 'rejected'}`);
+}
+
+function unlockUser(userId) {
+  const u = (users || []).find(x => x.id === userId);
+  return act(() => api(`/api/users/${userId}/unlock`, 'PUT'), `${u ? u.username : 'Account'} unlocked. They can log in again.`);
 }
 
 function removeUser(userId) {
@@ -877,7 +939,7 @@ async function logout() {
 load();
 setInterval(() => {
   const a = document.activeElement;
-  const typing = a && (a.tagName === 'INPUT' || a.tagName === 'SELECT');
+  const typing = a && (a.tagName === 'INPUT' || a.tagName === 'SELECT' || a.tagName === 'TEXTAREA');
   if (document.hidden || typing || Object.values(formOpen).some(Boolean) || manageId !== null) return;
   load(true);
 }, 30000);
